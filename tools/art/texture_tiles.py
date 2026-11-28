@@ -40,6 +40,44 @@ def native(img, box, scale, ramp):
     return quantise(small, [IDX[n] for n in RAMPS[ramp]])
 
 
+def native_ranked(img, box, scale, names, fractions, blur=0.0):
+    """Like native() but maps luminance rank -> ramp (dark..light) with fixed area fractions,
+    so a low-contrast generated texture keeps a lively, controlled tonal spread."""
+    reg = img.crop(box)
+    w, h = round(reg.width / scale), round(reg.height / scale)
+    small = np.asarray(reg.resize((w, h), Image.BOX), dtype=np.float64)
+    lum = small @ np.array([0.299, 0.587, 0.114])
+    if blur:  # cluster the noise into soft clumps (tuft clusters) before ranking
+        r = int(3 * blur) + 1
+        k = np.exp(-0.5 * (np.arange(-r, r + 1) / blur) ** 2); k /= k.sum()
+        li = np.apply_along_axis(lambda v: np.convolve(np.pad(v, r, mode="reflect"), k, "valid"), 1, lum)
+        li = np.apply_along_axis(lambda v: np.convolve(np.pad(v, r, mode="reflect"), k, "valid"), 0, li)
+        lum = 0.5 * lum + 0.5 * li
+    cuts = np.quantile(lum, np.cumsum(fractions)[:-1])
+    return np.array([IDX[n] for n in names])[np.searchsorted(cuts, lum)]
+
+
+def native_lum(img, box, scale, blur=0.0):
+    """luminance at the native grid (optionally clumped), for per-tile ranking."""
+    reg = img.crop(box)
+    w, h = round(reg.width / scale), round(reg.height / scale)
+    small = np.asarray(reg.resize((w, h), Image.BOX), dtype=np.float64)
+    lum = small @ np.array([0.299, 0.587, 0.114])
+    if blur:
+        r = int(3 * blur) + 1
+        k = np.exp(-0.5 * (np.arange(-r, r + 1) / blur) ** 2); k /= k.sum()
+        li = np.apply_along_axis(lambda v: np.convolve(np.pad(v, r, mode="reflect"), k, "valid"), 1, lum)
+        li = np.apply_along_axis(lambda v: np.convolve(np.pad(v, r, mode="reflect"), k, "valid"), 0, li)
+        lum = 0.5 * lum + 0.5 * li
+    return lum
+
+
+def rank_tile(lum, names, fractions):
+    """map a luminance patch to a ramp with fixed area fractions (same tonal mix every tile)."""
+    cuts = np.quantile(lum, np.cumsum(fractions)[:-1])
+    return np.array([IDX[n] for n in names])[np.searchsorted(cuts, lum)]
+
+
 def ramp_w(n, band):
     """0 at the border, 1 from `band` px inward (per axis)."""
     d = np.minimum(np.arange(n), np.arange(n)[::-1]).astype(float)

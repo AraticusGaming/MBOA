@@ -135,3 +135,13 @@ before placing in the cell). Write fixes as `{"x,y": "palette_name"}` or `null` 
   always needs a small fix list. Bigger classes need fewer fixes.
 - Animation frames: generate each pose with the previous accepted frame attached as reference,
   same prompt, same `--height` and ramp; expect per-frame fix lists.
+
+## Target look (forest v2, described in words; third-party reference art is never used as input)
+
+Lush, saturated, cozy (Sun Haven / Stardew feel): big rounded clumpy canopies built from puffy
+leaf clusters with bright top-left highlights and deep teal-green undersides; trees and props sit
+on soft dark ground-shadow ellipses; grass is raised organic blobs with a darker rim and small
+tufts overhanging warm orange-brown dirt; paths wind; no hard 90-degree corners in any terrain
+transition. Foliage outline colour is `lush_shadow` (pixelize `--outline-color lush_shadow`),
+bark/stone keep the plum `outline`. Terrain edges are built by `tools/art/blob_autotile.py`
+(47-tile blob, analytic rounded shapes), not cut from masks.

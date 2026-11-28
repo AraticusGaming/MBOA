@@ -1,4 +1,4 @@
-"""MBOA master palette (32 base colors + 6 ember + 4 woodland + 10 tree + 5 cinderkin fur/vein colors, 57 total). All game art must use ONLY these colors
+"""MBOA master palette (32 base colors + 6 ember + 4 woodland + 10 tree + 5 cinderkin fur/vein + 8 forest lush, 65 total). All game art must use ONLY these colors
 (plus fully transparent pixels). Warm, slightly desaturated, cozy 16-bit look.
 
 Run directly to regenerate tools/art/palette.png (8-column grid of 16x16 swatches,
@@ -69,6 +69,15 @@ PALETTE = [
     ("fur_grey_light",  "#b8afa6"),  # 54 Cinderkin fur lit
     ("fur_cream_shade", "#d9c7a3"),  # 55 ruff / muzzle shadow
     ("ember_vein",      "#d4551f"),  # 56 ear/wing vein, between ember_deep and ember_orange
+    # --- forest biome v2 "lush" extension (appended; indices 0-56 never change) ---
+    ("lush_shadow",     "#1d4634"),  # 57 deep teal-green: canopy undersides, foliage outline, shade
+    ("lush_dark",       "#2e6a3a"),  # 58 foliage / grass shadow
+    ("lush_mid",        "#4b9a3d"),  # 59 foliage / grass body
+    ("lush_light",      "#7dbf45"),  # 60 sunlit grass and leaves
+    ("lush_hi",         "#b6dc5c"),  # 61 brightest leaf tips (top-left light)
+    ("earth_dark",      "#83482f"),  # 62 path shadow under the grass lip, pebbles
+    ("earth",           "#ae6a3d"),  # 63 warm path dirt body
+    ("earth_light",     "#cd8f54"),  # 64 path dirt highlights
 ]
 
 def _rgb(h):
