@@ -13,7 +13,8 @@ a yes are marked **Proposed**. When this file and older notes differ, this file 
 
 ## 2. Colour: one 16-colour palette per species
 - **Ruling.** Each creature has up to **16 colours**, built as shade ramps of its own primary
-  colours, plus its darkest and lightest values (see open question A on "black and white").
+  colours, plus its darkest and lightest values. No pure black or white (ruling 2026-11-27:
+  ART's coloured-outline rule stands).
   Example, **Rockback**: shades of green (skin), grey and brown (shell), gold (eyes).
 - **Proposed** palette shape (16 slots, fixed order so every species works the same way):
 
@@ -143,8 +144,9 @@ Feet on the cell's last row; pivot bottom-centre. The farmer is a 16x32 frame (2
 Rank colours, elder colours and species eggs cost a palette row each, not new drawings.
 
 ## Open questions
-- **A.** "White and black are always part of them": true black and white, or the darkest and
-  lightest shade of each species' own palette? (ART's rule has been never pure black.)
+- **A.** Resolved 2026-11-27: no pure black or white; each species' darkest and lightest shade.
+- **F.** Battle art style: the user wants the cartoon look of Nexomon's monsters (clean shapes,
+  bold outlines, cel shading) rather than pixel battle sprites. Under discussion.
 - **B.** Battle facing: three-quarter facing right for both sides (mirrored), or a back view
   for the player's creatures?
 - **C.** Do babies and elders battle? If yes, do they need their own battle sprites?

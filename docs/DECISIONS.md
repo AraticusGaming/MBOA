@@ -31,4 +31,5 @@ Full spec in `docs/CREATURE_SPEC.md`.
 - **Male and female** look different enough to tell apart easily.
 - **Eggs:** species-specific eggs are welcome if they stay cheap to make.
 - **Colours:** up to 16 per creature, shades of its own primary colours, with black and white always included (e.g. Rockback: greens, gold, greys and browns).
+- **No pure black or white** in creature palettes: ART's coloured-outline rule stands; each species uses its own darkest and lightest shade.
 
