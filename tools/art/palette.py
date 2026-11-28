@@ -1,4 +1,4 @@
-"""MBOA master palette (32 base colors + 6 ember + 4 woodland + 10 tree colors, 52 total). All game art must use ONLY these colors
+"""MBOA master palette (32 base colors + 6 ember + 4 woodland + 10 tree + 5 cinderkin fur/vein colors, 57 total). All game art must use ONLY these colors
 (plus fully transparent pixels). Warm, slightly desaturated, cozy 16-bit look.
 
 Run directly to regenerate tools/art/palette.png (8-column grid of 16x16 swatches,
@@ -63,6 +63,12 @@ PALETTE = [
     ("bark_grey_light", "#8a7d6f"),  # 49 maple bark, lit side
     ("gold",            "#d9a23a"),  # 50 fall gold between gold_dark and yellow
     ("crimson",         "#9e2b2e"),  # 51 fall maple deep red
+    # --- cinderkin reference portrait extension (appended; indices 0-51 never change) ---
+    ("fur_grey_dark",   "#5e5855"),  # 52 Cinderkin fur shadow
+    ("fur_grey",        "#8c8480"),  # 53 Cinderkin fur mid
+    ("fur_grey_light",  "#b8afa6"),  # 54 Cinderkin fur lit
+    ("fur_cream_shade", "#d9c7a3"),  # 55 ruff / muzzle shadow
+    ("ember_vein",      "#d4551f"),  # 56 ear/wing vein, between ember_deep and ember_orange
 ]
 
 def _rgb(h):
