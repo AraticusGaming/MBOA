@@ -58,6 +58,10 @@ SKIP_DRAW = ("shadow_bush", "shadow_rock", "shadow_log")  # baked contact is eno
 _RAMPS = (
     # summer grass / foliage on the ground
     ("lush_hi", "lush_light", "lush_mid", "lush_dark", "lush_shadow", "canopy_deep"),
+    # meadow (grassland biome) -> shares the forest's dark end
+    ("meadow_hi", "meadow_light", "meadow_mid", "meadow_dark", "lush_dark", "lush_shadow"),
+    # pond
+    ("water_light", "water", "water_deep", "blue_dark"),
     # spring grass
     ("green_pale", "green_light", "green_grass", "green", "green_forest", "green_dark", "canopy_deep"),
     # fall grass + litter

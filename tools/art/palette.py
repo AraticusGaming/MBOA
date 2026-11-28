@@ -82,6 +82,14 @@ PALETTE = [
     ("grass_fall_dark", "#5c5a22"),  # 65 fall grass shadow / roots
     ("grass_fall",      "#94893a"),  # 66 fall grass body (olive)
     ("grass_fall_light","#c4ad48"),  # 67 fall grass blades / tips (straw gold)
+    # --- grassland biome extension (meadow + pond; appended; indices 0-67 never change) ---
+    ("meadow_dark",     "#3d7a33"),  # 68 meadow grass shadow / roots (between lush_dark and lush_mid)
+    ("meadow_mid",      "#5c9c3d"),  # 69 meadow grass body, sunnier than lush_mid
+    ("meadow_light",    "#86bd4b"),  # 70 sunlit meadow blades
+    ("meadow_hi",       "#bcd968"),  # 71 brightest meadow tips
+    ("water_deep",      "#2f5d82"),  # 72 pond depth
+    ("water",           "#4384a6"),  # 73 pond body
+    ("water_light",     "#78b8cf"),  # 74 shallow rim / glints
 ]
 
 def _rgb(h):
