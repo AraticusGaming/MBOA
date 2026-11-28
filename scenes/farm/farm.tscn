@@ -7,7 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/world/bed.tscn" id="5_bed"]
 [ext_resource type="TileSet" path="res://resources/farm_tileset.tres" id="6_tiles"]
 [ext_resource type="Resource" path="res://resources/farm_tile_mapping.tres" id="7_map"]
-[ext_resource type="Script" path="res://scripts/farm/ground_layer.gd" id="8_ground"]
+[ext_resource type="Script" path="res://scripts/world/baked_biome_map.gd" id="8_terrain"]
+[ext_resource type="Resource" path="res://resources/farm_tile_mapping_grassland.tres" id="29_soilmap"]
 [ext_resource type="Resource" path="res://resources/trees/placeholder_tree.tres" id="9_tree"]
 [ext_resource type="Script" path="res://scripts/farm/tree_data.gd" id="10_treedata"]
 
@@ -32,10 +33,11 @@
 [ext_resource type="PackedScene" path="res://scenes/world/nursery.tscn" id="25_nursery"]
 
 [node name="Farm" type="Node2D"]
+y_sort_enabled = true
 
-[node name="Ground" type="TileMapLayer" parent="."]
-tile_set = ExtResource("6_tiles")
-script = ExtResource("8_ground")
+[node name="Terrain" type="Node2D" parent="."]
+script = ExtResource("8_terrain")
+map_path = "res://assets/maps/farm_ground.json"
 
 [node name="Decor" type="TileMapLayer" parent="."]
 tile_set = ExtResource("6_tiles")
@@ -43,6 +45,7 @@ script = ExtResource("23_decor")
 tile_mapping = ExtResource("7_map")
 fence_rects = Array[Rect2i]([Rect2i(13, 8, 14, 10), Rect2i(28, 9, 11, 5), Rect2i(28, 15, 11, 6)])
 fence_gaps = Array[Vector2i]([Vector2i(13, 12), Vector2i(30, 9), Vector2i(28, 17)])
+draw_paths = false
 path_rects = Array[Rect2i]([Rect2i(6, 8, 1, 8), Rect2i(7, 12, 7, 1), Rect2i(19, 7, 15, 1), Rect2i(19, 8, 2, 1), Rect2i(27, 8, 1, 10)])
 path_cells = Array[Vector2i]([Vector2i(30, 8), Vector2i(19, 6)])
 
@@ -51,7 +54,7 @@ position = Vector2(224, 144)
 script = ExtResource("1_grid")
 crops = Array[ExtResource("4_cropdata")]([ExtResource("2_crop"), ExtResource("21_waxweed"), ExtResource("16_carrot"), ExtResource("26_strawberry"), ExtResource("27_potato"), ExtResource("28_cabbage"), ExtResource("15_turnip"), ExtResource("17_tomato"), ExtResource("18_pumpkin")])
 tileset = ExtResource("6_tiles")
-tile_mapping = ExtResource("7_map")
+tile_mapping = ExtResource("29_soilmap")
 trees = Array[ExtResource("10_treedata")]([ExtResource("9_tree")])
 starting_trees = {
 Vector2i(9, 1): "grown",

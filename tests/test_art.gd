@@ -493,7 +493,8 @@ func _test_decor_layer() -> void:
 	var used := 0
 	if decor:
 		used = decor.get_used_cells().size()
-	check(decor != null and used == decor.fences.size() + decor.paths.size(), "every fence/path cell has a tile")
+	var drawn_paths := decor.paths.size() if decor and decor.draw_paths else 0
+	check(decor != null and used == decor.fences.size() + drawn_paths, "every fence cell (and drawn path cell) has a tile")
 	farm.free()
 
 

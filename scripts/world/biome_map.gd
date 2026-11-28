@@ -273,11 +273,29 @@ func _sheet_rects(sheet: String) -> Dictionary:
 
 
 func _place_trees() -> void:
+	if layout.tree_art != "":
+		_place_set_trees(layout.tree_art)
+		return
 	var rects := _sheet_rects("%s_trees" % art)
 	for t in layout.trees:
 		var kind := String(t.get("kind", "tree_round"))
 		if rects.has(kind):
 			_add_sprite("%s_trees" % art, kind, t.pos, rects[kind], TRUNK.get(kind, Vector2(12, 5)))
+
+
+## Trees from another sheet family (e.g. "woodland": oak / maple / birch / pine,
+## assets/sprites/woodland_trees_{season}.png + woodland_sprites.json, which
+## names each kind's canopy shadow in this biome's shadow sheet and its trunk box).
+func _place_set_trees(set_name: String) -> void:
+	var meta := load_json("res://assets/sprites/%s_sprites.json" % set_name)
+	var rects: Dictionary = meta.get("%s_trees_{season}.png" % set_name, {})
+	for t in layout.trees:
+		var kind := String(t.get("kind", ""))
+		if not rects.has(kind):
+			continue
+		var trunk: Array = meta.get("trunk", {}).get(kind, [12, 5])
+		_add_sprite("%s_trees" % set_name, kind, t.pos, rects[kind], Vector2(trunk[0], trunk[1]),
+			String(meta.get("shadow_use", {}).get(kind, "")))
 
 
 ## Scatters layout.scatter props on grass cells, seeded, away from trees,
@@ -325,7 +343,7 @@ func _free(pos: Vector2) -> bool:
 	return true
 
 
-func _add_sprite(sheet: String, kind: String, pos: Vector2, rect: Array, solid: Vector2) -> void:
+func _add_sprite(sheet: String, kind: String, pos: Vector2, rect: Array, solid: Vector2, shadow: String = "") -> void:
 	var sp := Sprite2D.new()
 	sp.name = "%s_%d" % [kind, placed.size()]
 	sp.centered = false
@@ -345,9 +363,11 @@ func _add_sprite(sheet: String, kind: String, pos: Vector2, rect: Array, solid: 
 		body.add_child(cs)
 		sp.add_child(body)
 	placed.append({"kind": kind, "pos": sp.position, "sprite": sp})
-	var sh_rect: Array = _sheet_rects("%s_shadows" % art).get("shadow_%s" % kind, [])
+	if shadow == "":
+		shadow = "shadow_%s" % kind
+	var sh_rect: Array = _sheet_rects("%s_shadows" % art).get(shadow, [])
 	var skip: Array = _sprites.get("shadow_draw", {}).get("skip_draw", [])
-	if not sh_rect.is_empty() and not skip.has("shadow_%s" % kind):
+	if not sh_rect.is_empty() and not skip.has(shadow):
 		_add_shadow(sp.position, sh_rect)
 
 

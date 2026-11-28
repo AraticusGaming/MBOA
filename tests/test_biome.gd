@@ -14,6 +14,7 @@ func _run_tests() -> void:
 	_test_tiles_complete()
 	await _test_paint()
 	await _test_room()
+	await _test_farm_terrain()
 	for n in _cleanup:
 		if is_instance_valid(n):
 			n.free()
@@ -116,7 +117,7 @@ func _test_paint() -> void:
 	var sp: Sprite2D = trees[0].sprite
 	var before := sp.texture
 	m.show_season(GameClock.Season.WINTER)
-	check(sp.texture != before and sp.texture.resource_path.ends_with("forest_trees_winter.png"), "season swap changes tree sheets")
+	check(sp.texture != before and sp.texture.resource_path.ends_with("woodland_trees_winter.png"), "season swap changes tree sheets (oak/maple/birch/pine set)")
 	check(m.ground.tile_set.get_source(0).texture.resource_path.ends_with("forest_biome_winter.png"), "...and the tiles")
 	m.free()
 	# Same seed, same map.
@@ -151,3 +152,46 @@ func _test_room() -> void:
 	check(room.session.creatures.size() > 0, "creatures still spawn")
 	room.free()
 	clock.free()
+
+
+## The farm ground is ART's baked grassland map (assets/maps/farm_ground.json)
+## with the oak / maple / birch / pine set, painted by BakedBiomeMap.
+func _test_farm_terrain() -> void:
+	var farm := (load("res://scenes/farm/farm.tscn") as PackedScene).instantiate()
+	root.add_child(farm)
+	await process_frame
+	var t := farm.get_node_or_null("Terrain") as BakedBiomeMap
+	check(t != null, "farm has the grassland Terrain")
+	if t == null:
+		farm.free()
+		return
+	check(farm.y_sort_enabled and t.y_sort_enabled, "farm y-sorts the player with trees")
+	var size: Array = t.data.size
+	check_eq(t.layers["ground"].get_used_cells().size(), int(size[0]) * int(size[1]), "dirt period under every cell")
+	check(t.layers["meadow"].get_used_cells().size() > 300, "meadow painted")
+	check(t.layers["blend"].get_used_cells().size() > 0 and t.layers["forest"].get_used_cells().size() > 0,
+		"forest border with the meadow blend ring")
+	check(t.layers["pond"].get_used_cells().size() > 0 and t.layers["tall"].get_used_cells().size() > 0, "pond and tall grass")
+	var trees := t.placed.filter(func(p): return String(p.kind).begins_with("tree_"))
+	var kinds := {}
+	for p in trees:
+		kinds[p.kind] = true
+	check(kinds.has("tree_oak") and kinds.has("tree_maple") and kinds.has("tree_birch") and kinds.has("tree_pine"),
+		"oak, maple, birch and pine all placed")
+	check(trees.all(func(p): return p.sprite.get_child_count() > 0), "every tree has a trunk collider")
+	check(t.shadows.get_child_count() == trees.size(), "every tree casts a multiply shadow")
+	# The crop field stays where the gameplay expects it: dirt (no meadow) under the 12x8 plot.
+	var grid := farm.get_node("FarmGrid") as FarmGrid
+	var origin := Vector2i(grid.position / 16.0)
+	var bad := 0
+	for y in 8:
+		for x in 12:
+			if t.layers["meadow"].get_cell_source_id(origin + Vector2i(x, y)) != -1:
+				bad += 1
+	check_eq(bad, 0, "crop field is bare dirt under the plots")
+	var sp: Sprite2D = trees[0].sprite
+	t.show_season(GameClock.Season.WINTER)
+	check(sp.texture.resource_path.ends_with("woodland_trees_winter.png"), "season swap: trees")
+	check(t.layers["meadow"].tile_set.get_source(0).texture.resource_path.ends_with("grassland_biome_winter.png") or
+		t.layers["meadow"].tile_set.get_source(1).texture.resource_path.ends_with("grassland_biome_winter.png"), "season swap: tiles")
+	farm.free()

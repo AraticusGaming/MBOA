@@ -99,3 +99,30 @@ Macro corners, slope patterns and prefabs are **TileMap patterns**, stamped afte
   Use round blobs or the prefabs. In a random-map sweep the checker still flags some of these.
 * Pond prefabs are only 3 shapes. More can be added in `PREFABS` (polar lobes).
 * Winter tall grass is a flat tan patch: readable, but simple.
+
+## The farm (first map built from these templates)
+`tools/art/build_farm_map.py` composes the farm (40x23, the current `scenes/farm/farm.tscn` layout) in
+ASCII with the rules above and **bakes** the chosen tiles to `assets/maps/farm_ground.json`
+(per layer `[x, y, col, row]`, atlas `grassland` or `forest`, plus tree / prop placements and pond
+water collision rects). `scripts/world/baked_biome_map.gd` (`BakedBiomeMap`, node `Farm/Terrain`)
+paints it at z -3, draws tree canopy shadows as multiply masks at z -2, y-sorts trees with the
+player (`Farm.y_sort_enabled`), gives trunks and pond water colliders, and swaps all textures
+with the Clock's season.
+
+* Kept from gameplay: crop field = dirt under the 12x8 `FarmGrid` at cells (14, 9); fence rects and
+  gates; barn, nursery, bed, Assessment door, pens, spawn. Untilled plots now draw nothing
+  (`farm_tile_mapping_grassland.tres`, `draw_empty = false`) so the grassland dirt shows; tilled /
+  watered soil still uses `farm_tiles.png`.
+* Roads are 2 cells wide where they fit and are painted by the map. `Farm/Decor` keeps its original
+  path data (it still cuts the fence gaps) with `draw_paths = false`.
+* Border: forest grass with the blend ring on every edge, tree clusters on it.
+* To change the farm (or build Cody's bigger farm): edit `FARM`, `PREFABS`, `WATER`, `TREES`, `PROPS`
+  in the script and re-run it. It asserts the road / forest / prefab spacing rules.
+
+## Trees on maps: oak, maple, birch, pine
+`assets/sprites/woodland_trees_{season}.png` (192x80): one 48x80 cell per species, in the order
+oak, maple, birch, pine. Each is the approved GROWN frame of `tree_{species}.png` (commit `56afd80`;
+row = season), grounded with `grounding.py` (contact shadow + meadow tufts). `woodland_sprites.json`
+has the rects, the canopy shadow per kind (`forest_shadows.png`: round for oak/maple/birch, pine
+for pine) and the trunk collider sizes. Anchor: bottom-center = trunk base.
+Used by the farm and by `BiomeLayout.tree_art = "woodland"` (the Woodland Assessment room).

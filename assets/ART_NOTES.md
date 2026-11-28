@@ -304,6 +304,12 @@ Bust/face view, transparent background; frame it with the dialogue/UI box like t
 | item_watering_can.png | blue watering can with spout and rose |
 Drawn with a 1px plum outline and at least a 0-1px transparent margin; center in a 16x16 slot.
 
+## Map trees: assets/sprites/woodland_trees_{season}.png (192x80)
+Grounded GROWN frames of the four Woodland tree sheets below (48x80 cells: oak, maple, birch, pine),
+built by `tools/art/build_farm_map.py`; rects/shadows/trunks in `woodland_sprites.json`. Used for
+scenic trees on the farm (`assets/maps/farm_ground.json`) and in biome rooms
+(`BiomeLayout.tree_art = "woodland"`). See docs/art/GRASSLAND_BIOME.md.
+
 ## Woodland trees: assets/sprites/tree_{oak,pine,birch,maple}.png (240x320 each)
 One sheet per species. Uniform 48x80 cells (3 tiles wide, 5 tall), 5 columns x 4 rows.
 Frame index = row * 5 + col; cell top-left = (col * 48, row * 80).

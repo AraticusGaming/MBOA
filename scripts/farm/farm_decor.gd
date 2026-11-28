@@ -15,6 +15,9 @@ extends TileMapLayer
 ## Path rectangles (filled) and single path cells.
 @export var path_rects: Array[Rect2i] = []
 @export var path_cells: Array[Vector2i] = []
+## false = paths stay data only (the grassland map paints its own dirt roads
+## under them; see assets/maps/farm_ground.json).
+@export var draw_paths: bool = true
 
 var fences: Dictionary = {}
 var paths: Dictionary = {}
@@ -49,6 +52,8 @@ func rebuild() -> void:
 	if tile_set == null:
 		return
 	for c in paths:
+		if not draw_paths:
+			break
 		set_cell(c, tile_mapping.source_id, tile_mapping.path_coords(FarmTileMapping.mask_for(c, paths)))
 	for c in fences:
 		set_cell(c, tile_mapping.source_id, tile_mapping.fence_coords(FarmTileMapping.mask_for(c, fences)))
