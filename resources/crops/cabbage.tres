@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CropData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/farm/crop_data.gd" id="1_crop"]
+[ext_resource type="Texture2D" path="res://assets/sprites/crops_starter.png" id="2_sheet"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"cabbage"
+display_name = "Cabbage"
+seasons = 6
+stage_days = PackedInt32Array(2, 2, 2)
+harvest_item_id = &"cabbage"
+harvest_amount = 1
+regrow_days = 0
+placeholder_color = Color(0.4, 0.7, 0.35, 1)
+sprite_sheet = ExtResource("2_sheet")
+sprite_tint = Color(0.75, 1, 0.7, 1)
+frame_size = Vector2i(16, 16)
+stage_frames = PackedInt32Array(0, 1, 2, 3)
+sheet_row = 4

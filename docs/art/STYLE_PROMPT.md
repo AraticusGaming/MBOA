@@ -55,6 +55,24 @@ readable at tiny size, <colours>.
 ```
 Pixelize: `--height 14 --cell 16x16 --outline wrap`.
 
+**Crop growth strip (16x16 frames, 4 stages per generation)** - locked base prompt + (used for the
+starter crops, see `tools/art/build_starter_crops.py`):
+```
+Subject: a 2x2 grid of four separate growth stages of ONE <crop>, each stage centered in its own
+quadrant with lots of empty magenta space between them, none touching. Drawn as a tiny
+low-resolution sprite with very large chunky pixel blocks (like a 16 by 16 pixel sprite scaled up
+12 times), minimal detail, only 4 to 6 big simple shapes per plant. IMPORTANT: no soil mound under
+the plants in the last three quadrants, the plant stands directly on a single thin flat strip of
+brown soil only about one pixel block tall. Only the top-left quadrant shows a small low brown soil
+mound with one pale seed pixel. Top-right: <sprout>. Bottom-left: <growing>. Bottom-right: <ripe>.
+Same plant in every quadrant, getting bigger each stage.
+```
+Pixelize each quadrant (`crop_grid` 2x2) with ramp `crops` minus the hues of the other crops,
+heights seed 5 / sprout 9 / growing 12-13 / ripe 15, `--outline wrap` (lush_shadow), outline next
+to warm fill re-coloured plum. Item icons: same base + "inventory icon" template, `--height 14`.
+Dark-red generations collide with the magenta key, so a *dried* variant is made by a palette remap
+of the moist icon, not generated.
+
 **Tile / prop (16x16 grid)**
 Ground tiles must be seamless and are still built in code from palette stamps
 (`gen_slice3_woodland.py` etc.); generate only *props* (rocks, stumps, bushes) with:
