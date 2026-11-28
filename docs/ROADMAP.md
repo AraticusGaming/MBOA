@@ -59,8 +59,14 @@ Test creature: the Cinderkin (`docs/creatures/cinderkin.md`). Slice simplificati
 ## Biomes in the game (branch feature/forest-biome)
 - [x] `BiomeMap` paints any biome built with ART's season-sheet layout (`docs/art/FOREST_BIOME.md`): packed-earth ground period, 47-tile grass blob with A-D edge variants, shade overlay, macro corners, trees and scattered props (y-sorted with the player, solid trunks/rocks), multiply tree shadows (`resources/shaders/multiply_mask.gdshader`), season swap from the clock (Cody)
 - [x] Woodland Assessment room uses the forest biome (`resources/biomes/woodland_forest.tres`: hand-drawn grass/path map, placed trees, seeded props) (Cody)
-- [ ] Grasslands biome (ART in progress; a new layout `.tres` with `art = "grasslands"` should be all the code it needs)
+- [x] Grassland biome sheets (ART, merged): meadow, tall grass, pond, apple tree and calm props, four seasons (`docs/art/GRASSLAND_BIOME.md`)
 - [ ] Creature sprites for moss_bun, blue_jay, bramble_cub in the room (still coloured boxes); exit stone art
+
+## Farm rebuild (planned, see `docs/FARM_REBUILD.md`)
+The current farm is one 40×23-tile screen on the Milestone 1 tileset. Rebuild it as a bigger grassland map (80×48 tiles) with a pond, a redesigned layout, and expansion zones that unlock later (tool-cleared, bought, or tournament-won). Use the earlier oak / pine / birch / maple trees and `tree_stages.png` for planted trees, not the newer biome tree sheets.
+- [ ] Plan (`docs/FARM_REBUILD.md`)
+- [ ] ART: farm tiles and buildings in the grassland style; keep the earlier trees (branch `art/farm-rebuild`)
+- [ ] Cody: BiomeMap farm layers, camera, unlocks, earlier trees in the painter, save migration, tests (branch `feature/farm-rebuild`)
 
 ## Conventions
 - Data in `resources/` as `.tres`; logic in `scripts/`; undecided numbers live in config resources, never hard-coded.
