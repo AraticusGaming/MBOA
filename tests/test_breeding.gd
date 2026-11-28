@@ -225,15 +225,30 @@ func _test_stat_inheritance() -> void:
 func _test_profiles() -> void:
 	var c := _cfg()
 	var d := BreedingProfile.new()
-	check_eq(d.get_reproduction(c), BreedingProfile.Reproduction.EGG, "default: eggs (slice simplification)")
+	check_eq(d.get_reproduction(c), BreedingProfile.Reproduction.EGG, "no family: config default (egg)")
+	check_eq(d.get_reproduction(c, SpeciesData.Family.BIRD), BreedingProfile.Reproduction.EGG, "family default: birds lay eggs")
+	check_eq(d.get_reproduction(c, SpeciesData.Family.CRITTER), BreedingProfile.Reproduction.PREGNANCY, "family default: critters give birth")
+	check_eq(d.get_reproduction(c, SpeciesData.Family.BEAST), BreedingProfile.Reproduction.PREGNANCY, "family default: beasts give birth")
 	check_eq(d.get_incubation_days(c), c.default_incubation_days, "default incubation days")
+	check(c.min_days == 2 and c.max_days == 4, "ruling: breeding takes 2-4 days")
+	for sp in SpeciesCatalog.get_default().species:
+		var days := Breeding.get_profile(sp).get_incubation_days(c, sp.family)
+		check(days >= 2 and days <= 4, "%s: %d days is within 2-4" % [sp.id, days])
+	var egg_bird := BreedingProfile.new()
+	egg_bird.reproduction = BreedingProfile.Reproduction.PREGNANCY
+	check_eq(egg_bird.get_reproduction(c, SpeciesData.Family.BIRD), BreedingProfile.Reproduction.PREGNANCY, "a species setting beats its family")
 	check_eq(d.get_offspring_count(c), 1, "default one baby")
 	var preg := BreedingProfile.new()
 	preg.reproduction = BreedingProfile.Reproduction.PREGNANCY
 	check_eq(preg.get_incubation_days(c), c.default_gestation_days, "pregnancy uses the gestation default")
-	preg.incubation_days = 7
+	preg.incubation_days = 2
 	preg.offspring_count = 3
-	check(preg.get_incubation_days(c) == 7 and preg.get_offspring_count(c) == 3, "profile overrides days and litter")
+	check(preg.get_incubation_days(c) == 2 and preg.get_offspring_count(c) == 3, "profile overrides days and litter")
+	preg.incubation_days = 7
+	check_eq(preg.get_incubation_days(c), 4, "days above the ruled range clamp to 4")
+	preg.incubation_days = 0
+	check_eq(preg.get_incubation_days(c), 2, "...and below it to 2 (never instant)")
+	preg.incubation_days = 4
 	# Profile drives breed(): a species that gets pregnant, with twins.
 	var sp: SpeciesData = _species(&"chipmunk").duplicate()
 	sp.breeding = preg
@@ -244,7 +259,9 @@ func _test_profiles() -> void:
 	var p := _pair()
 	var inc := Breeding.breed(p[0], p[1], _rng, &"", 4, c)
 	check(inc != null and inc.kind == Incubation.PREGNANCY, "species profile makes it a pregnancy")
-	check(inc.days_total == 7 and inc.babies.size() == 3, "...with its own days and litter size")
+	check_eq(Breeding.breed(_mon(&"robin", Monster.Gender.FEMALE), _mon(&"crow", Monster.Gender.MALE), _rng, &"", 0, c).kind,
+		Incubation.EGG, "a bird pair lays an egg (family default)")
+	check(inc.days_total == 4 and inc.babies.size() == 3, "...with its own days and litter size")
 	check_eq(inc.carrier_uid, p[0].uid, "the female carries the pregnancy")
 	check_eq(inc.started_day, 4, "start day recorded")
 	cat.species[i] = original
@@ -288,12 +305,11 @@ func _test_nursery_flow() -> void:
 
 func _test_pregnancy_flow() -> void:
 	var ps := _state()
-	ps.breeding_config.default_reproduction = BreedingProfile.Reproduction.PREGNANCY
-	var p := _pair(&"robin", &"crow")
+	var p := _pair(&"chipmunk", &"chipmunk")
 	_own(ps, p)
 	var res: Dictionary = ps.breed(p[0], p[1])
-	check(res.ok and ps.is_pregnant(p[0]) and not ps.is_pregnant(p[1]), "config can switch the default to pregnancy")
-	var other := _mon(&"crow", Monster.Gender.MALE)
+	check(res.ok and ps.is_pregnant(p[0]) and not ps.is_pregnant(p[1]), "a Critter pair means a pregnancy (family default)")
+	var other := _mon(&"chipmunk", Monster.Gender.MALE)
 	_own(ps, [other])
 	check(ps.get_breed_block(p[0], other).contains("pregnant"), "a pregnant monster can't breed again")
 	check(not ps.get_breeding_candidates().has(p[0]), "...and isn't offered as a candidate")

@@ -17,9 +17,10 @@ extends Resource
 
 enum Reproduction { INHERIT = -1, EGG = 0, PREGNANCY = 1 }
 
-## Egg or pregnancy (INHERIT = BreedingConfig.default_reproduction).
+## Egg or pregnancy (INHERIT = the family's default in BreedingConfig).
 @export var reproduction: Reproduction = Reproduction.INHERIT
 ## Days until the egg hatches or the baby is born (-1 = config default).
+## Ruling: 2-4 days; values outside are clamped to BreedingConfig min/max_days.
 @export_range(-1, 120) var incubation_days: int = -1
 ## Babies per breeding (-1 = config default; GDD talks about "the infant").
 @export_range(-1, 8) var offspring_count: int = -1
@@ -32,15 +33,19 @@ enum Reproduction { INHERIT = -1, EGG = 0, PREGNANCY = 1 }
 @export var can_breed: bool = true
 
 
-func get_reproduction(cfg: Resource) -> int:
-	return int(cfg.default_reproduction) if reproduction == Reproduction.INHERIT else int(reproduction)
+## `family` = the species' SpeciesData.Family (-1 = unknown: config default).
+func get_reproduction(cfg: Resource, family: int = -1) -> int:
+	if reproduction != Reproduction.INHERIT:
+		return int(reproduction)
+	return int(cfg.get_family_reproduction(family))
 
 
-func get_incubation_days(cfg: Resource) -> int:
-	if incubation_days >= 0:
-		return incubation_days
-	return cfg.default_gestation_days if get_reproduction(cfg) == Reproduction.PREGNANCY \
-		else cfg.default_incubation_days
+func get_incubation_days(cfg: Resource, family: int = -1) -> int:
+	var days: int = incubation_days
+	if days < 0:
+		days = cfg.default_gestation_days if get_reproduction(cfg, family) == Reproduction.PREGNANCY \
+			else cfg.default_incubation_days
+	return cfg.clamp_days(days)
 
 
 func get_offspring_count(cfg: Resource) -> int:

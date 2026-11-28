@@ -659,8 +659,8 @@ func preview_breeding(pedigree: RefCounted, partner: RefCounted, modifier: Strin
 	var sp = load(SPECIES_CATALOG_PATH).get_species(out.species_id)
 	if sp:
 		var profile = _breeding().get_profile(sp)
-		out.kind = profile.get_reproduction(breeding_config)
-		out.days = profile.get_incubation_days(breeding_config)
+		out.kind = profile.get_reproduction(breeding_config, sp.family)
+		out.days = profile.get_incubation_days(breeding_config, sp.family)
 		out.count = profile.get_offspring_count(breeding_config)
 	return out
 

@@ -21,3 +21,15 @@ where it differs from the GDD. Dated entries, newest last.
 - **Refills.** Eating refills depending on the food eaten (food values to come); the hot spring refills at a steady rate.
 - **Player health.** The player may not need HP at all; stamina is the main bar. Health bar is on hold pending a decision.
 - **Pass-out.** 10% of money plus a 1-3% reputation hit.
+
+## 2026-11-27
+- **Breeding takes time.** Not instant: an egg hatches or a baby is born 2-4 days after breeding, depending on the creature (set per species). Wired as `BreedingConfig.min_days` / `max_days`; per species in `BreedingProfile.incubation_days`.
+- **Eggs and live birth.** Species are split between laying eggs and giving birth. Which species do which is still to be set per species; until then a placeholder split by family (birds, reptiles, insects, arachnids, aquatic lay eggs; beasts and critters give birth) in `BreedingConfig.reproduction_by_family`.
+- **Permanent death.** Monsters can die for good. How (old age, battle, neglect) is not decided; not implemented yet.
+- **Ideas taken from Knights of Ages** (direction, details to design):
+  - **Traits:** random and care-earned traits that change stats and can pass to offspring; this is how care raises offspring quality (GDD "Quality").
+  - **Neglect leaves a mark:** poor care can give a lasting negative trait that offspring can inherit.
+  - **Lineage:** a purity count that grows each generation a line stays one species, giving a small stat-growth bonus.
+  - **Aging:** monsters grow old and become elders.
+  - **Breeding festival:** a yearly seasonal event where visiting breeders offer rare monsters to pair with.
+

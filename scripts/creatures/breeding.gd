@@ -180,7 +180,8 @@ static func get_carrier(pedigree: Monster, partner: Monster) -> Monster:
 
 ## Breeds the pair: an Incubation (egg or pregnancy, per the baby species'
 ## profile) holding the rolled babies, or null if the pair is blocked.
-## GDD: for now breeding always succeeds.
+## GDD: for now breeding always succeeds. Ruling 2026-11-27: it takes 2-4
+## days, and species split between eggs and live birth.
 static func breed(pedigree: Monster, partner: Monster, rng: RandomNumberGenerator,
 		modifier: StringName = &"", day: int = 0, cfg: BreedingConfig = null) -> Incubation:
 	var c := cfg if cfg else BreedingConfig.get_default()
@@ -194,9 +195,9 @@ static func breed(pedigree: Monster, partner: Monster, rng: RandomNumberGenerato
 	var profile := get_profile(species)
 	var inc := Incubation.new()
 	inc.uid = "i%08x%08x" % [rng.randi(), rng.randi()]
-	inc.kind = profile.get_reproduction(c)
+	inc.kind = profile.get_reproduction(c, species.family)
 	inc.species_id = species.id
-	inc.days_total = profile.get_incubation_days(c)
+	inc.days_total = profile.get_incubation_days(c, species.family)
 	inc.days_left = inc.days_total
 	inc.pedigree_uid = pedigree.uid
 	inc.partner_uid = partner.uid

@@ -22,12 +22,20 @@ const DEFAULT_PATH := "res://resources/monsters/breeding_config.tres"
 @export var stat_bonus_by_letter: Dictionary = {"S": 5, "A": 4, "B": 2, "C": 1, "D": 0}
 
 # --- Defaults a BreedingProfile can override --------------------------------------
-## PLACEHOLDER (slice: all breeding gives eggs; GDD: egg or pregnancy per
-## species is OPEN). BreedingProfile.Reproduction value.
+## Fallback when neither the species nor its family says (BreedingProfile.Reproduction).
 @export_enum("Egg:0", "Pregnancy:1") var default_reproduction: int = 0
-## PLACEHOLDER (slice: fixed hatch time; GDD timings OPEN).
+## RULING 2026-11-27: species split between eggs and live birth. PLACEHOLDER
+## split by family until each species is set: SpeciesData.Family int ->
+## BreedingProfile.Reproduction (0 egg, 1 pregnancy). A species' own
+## BreedingProfile.reproduction wins over this.
+@export var reproduction_by_family: Dictionary = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 1, 6: 1}
+## RULING 2026-11-27: breeding is not instant; it takes 2-4 days depending on
+## the creature. Every egg / pregnancy length is kept inside this range.
+@export_range(0, 120) var min_days: int = 2
+@export_range(0, 120) var max_days: int = 4
+## PLACEHOLDER: days for an egg when the species doesn't say (within 2-4).
 @export_range(0, 120) var default_incubation_days: int = 3
-## PLACEHOLDER (GDD: pregnancy length OPEN).
+## PLACEHOLDER: days for a pregnancy when the species doesn't say (within 2-4).
 @export_range(0, 120) var default_gestation_days: int = 3
 ## PLACEHOLDER: babies per breeding.
 @export_range(1, 8) var default_offspring_count: int = 1
@@ -51,6 +59,18 @@ const DEFAULT_PATH := "res://resources/monsters/breeding_config.tres"
 ## PLACEHOLDER: what an empty grid cell gives. True = the Pedigree parent's
 ## base species (as if both were the same family). False = no breeding.
 @export var empty_cell_uses_pedigree: bool = true
+
+
+## Egg or pregnancy for a family with no species setting (-1 family = default).
+func get_family_reproduction(family: int) -> int:
+	if family >= 0 and (reproduction_by_family.has(family) or reproduction_by_family.has(str(family))):
+		return int(reproduction_by_family.get(family, reproduction_by_family.get(str(family))))
+	return default_reproduction
+
+
+## Keeps a length inside the ruled 2-4 days.
+func clamp_days(days: int) -> int:
+	return clampi(days, min_days, maxi(max_days, min_days))
 
 
 static func get_default() -> BreedingConfig:

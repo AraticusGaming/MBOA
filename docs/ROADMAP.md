@@ -54,6 +54,7 @@ Test creature: the Cinderkin (`docs/creatures/cinderkin.md`). Slice simplificati
 ## After the slice (order to be revisited)
 - [ ] Battles (1 to 2 creatures, turn-based), tournaments (story-gating), world map, portals, taming by food, battle, and trap
 - [ ] Opening and character creation, village, villagers (`docs/VILLAGERS.md`), reputation, economy, climate and recovery timers, options, mobile
+- [ ] Breeding depth (rulings 2026-11-27, `docs/DECISIONS.md`): traits (care-earned and inherited, negative from neglect), lineage bonus, aging and elders, permanent death, yearly breeding festival
 
 ## Conventions
 - Data in `resources/` as `.tres`; logic in `scripts/`; undecided numbers live in config resources, never hard-coded.

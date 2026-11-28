@@ -178,9 +178,9 @@ overrides in a `BreedingProfile` on the species (`SpeciesData.breeding`, none se
 
 | Item | Value | Where |
 |------|-------|-------|
-| Egg or pregnancy (GDD: per species, OPEN) | every species lays eggs (slice simplification) | `breeding_config.tres` `default_reproduction`; per species `BreedingProfile.reproduction` |
-| Hatch time (GDD: OPEN; slice: fixed) | 3 days | `default_incubation_days`; per species `incubation_days` |
-| Pregnancy length (GDD: OPEN) | 3 days | `default_gestation_days` |
+| Egg or birth (ruling: species are split) | by family: birds, reptiles, insects, arachnids, aquatic lay eggs; beasts and critters give birth | `breeding_config.tres` `reproduction_by_family`; per species `BreedingProfile.reproduction` |
+| Hatch time (ruling: 2-4 days per species) | 3 days | `default_incubation_days`; per species `incubation_days`; range `min_days` / `max_days` |
+| Pregnancy length (ruling: 2-4 days per species) | 3 days | `default_gestation_days` |
 | Babies per breeding | 1 | `default_offspring_count`; per species `offspring_count` |
 | Baby's starting bond (GDD: "start out bonded") | 25% (barn-ready) | `offspring_start_bond`; per species `offspring_start_bond` |
 | Baby's gender odds (GDD: random) | 50% | `MonsterConfig.female_chance`; per species `female_chance` |
