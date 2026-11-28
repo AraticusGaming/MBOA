@@ -3,7 +3,10 @@
 Plan for a redesigned, bigger farm on the grassland biome look, with a pond and
 expansion zones that unlock later. User rulings (2026-11-28): redesign both the
 layout and the graphics; grassland look with a pond; bigger farm, areas that
-unlock later. This document is the brief for ART (`art/farm-rebuild`) and Cody
+unlock later. Follow-up rulings (same day): house is exterior only, sleep at
+the door; habitat layout is on hold (keep only the existing starting Woodland
+pen); Prize Land's tournament id stays unset; shipping bin only, no farm shop.
+This document is the brief for ART (`art/farm-rebuild`) and Cody
 (`feature/farm-rebuild`). Numbers that are still open live in config `.tres`
 files, never in scripts.
 
@@ -11,9 +14,10 @@ The current farm (`scenes/farm/farm.tscn`) is one 40×23-tile screen (640×368 p
 on the Milestone 1 `farm_tiles.png` atlas. There is no house (only an outdoor
 bed), no `Camera2D` (the player is clamped with `world_bounds`), and fences do
 not block movement. Crop soil is a 12×8 `FarmGrid` at (224, 144). The Woodland
-habitat, pasture, barn and nursery are already placed; the shop is a placeholder
-counter; the Assessment is a temporary farm portal (the GDD Assessment happens
-at the Association before the farm exists).
+habitat, pasture, barn, nursery and a placeholder `ShopCounter` are already
+placed; the Assessment is a temporary farm portal (the GDD Assessment happens
+at the Association before the farm exists). The rebuild removes the farm shop;
+the starting Woodland pen stays, relocated into the new yard.
 
 ## 1. Size and layout
 
@@ -28,13 +32,14 @@ quadrants are locked until the player unlocks them.
             y  0 +-----------------------+-----------------------+
                  | ZONE A  North Field   | ZONE D  Prize Land    |
                  | tool-cleared          | tournament-locked     |
-                 | extra crops, orchard  | Marsh + Lake plots    |
+                 | extra crops, orchard  | fields, pasture,      |
+                 |                       | scenery (habitat TBD) |
            y 24  +-----------------------+-----------------------+
                  | START YARD  (open)    | ZONE B  East Meadow   |
-                 | house, pond, crops,   | bought / materials    |
-                 | barn, nursery,        | Meadowlands plot,     |
-                 | woodland, pasture,    | extra pasture         |
-                 | shop, south exit      |                       |
+                 | house, pond, crops,   | bought with gold      |
+                 | barn, nursery,        | extra pasture and     |
+                 | woodland pen, pasture,| fields (habitat TBD)  |
+                 | shipping, south exit  |                       |
            y 48  +-----------------------+-----------------------+
 ```
 
@@ -67,7 +72,7 @@ creature homes on the east).
 38 F.........T.=======FCCCCCCCCCCCCF.WW=WWW
 39 F.........T.=======FCCCCCCCCCCCCF......G
 40 F...........=======................PPPPG
-41 F...........=======.S.K............PPPPP
+41 F...........=======.S..............PPPPP
 42 F...........=======................PPPPP
 43 F...TT......=======................PPPPP
 44 F...........=======................PPPPP
@@ -82,22 +87,21 @@ creature homes on the east).
 | `=` | path / packed-earth road |
 | `~` | pond (sand shore + water, grassland prefab) |
 | `C` | starting crop field (12×8 tillable, fenced) |
-| `H` | house (8×6, door south; sleep trigger at the door this pass) |
+| `H` | house (8×6, door south; exterior only this pass, sleep at the door) |
 | `B` | barn (5×5 / 80×80, door south) |
 | `N` | nursery (5×4, door south) |
-| `W` | starting Woodland habitat (pre-built; forest pocket on the meadow) |
+| `W` | existing starting Woodland habitat/pen (current code, relocated; habitat layout is on hold) |
 | `P` | pasture |
-| `S` | shipping bin |
-| `K` | temporary seed shop / farm stand (until the village exists) |
+| `S` | shipping bin (crop selling; no shop on the farm) |
 | `T` | farm tree — oak, pine, birch or maple from the earlier species sheets (see Trees below). Two sit on the field's west side so Wet Waxweed can be planted |
 | `F` | fence |
 | `G` | gate (north to Zone A, east to Zone B) |
 | `X` | exit to the village / world map (Assessment portal stays beside it for now) |
 
-The Woodland habitat is a forest-grass pocket with a meadow/forest blend ring
-(`docs/art/GRASSLAND_BIOME.md`), not a grassland paddock. Use the existing
-habitat ground/objects if they fit; tile woodland ground for a plot larger than
-the 4×4 sprite (`assets/ART_NOTES.md`). Do not scale the sprite.
+The `W` cells are only the existing starting Woodland habitat/pen, moved into
+the start yard, still using the current `MonsterPen` / habitat code. Do not
+design new habitat plots or a forest-pocket layout in this pass; habitat
+layout is on hold (see below).
 
 ### Trees
 
@@ -106,8 +110,8 @@ farm verb, not just scenery. The farm uses **our earlier trees**, not the
 newer forest / grassland biome tree sheets (`forest_trees_*.png`,
 `grassland_trees_*.png`, including the grassland apple tree).
 
-- **Placed and scenic trees** (yard, tree line, Zone A orchard, Woodland
-  pocket, and any biome room that should match the farm):
+- **Placed and scenic trees** (yard, tree line, Zone A orchard, around the
+  existing Woodland pen, and any biome room that should match the farm):
   `assets/sprites/tree_oak.png`, `tree_pine.png`, `tree_birch.png`,
   `tree_maple.png` (commits `2a06f56` / `56afd80`). Each sheet is 240×320,
   48×80 cells, five stage columns (seed, seedling, sapling, grown, stump) by
@@ -126,21 +130,27 @@ grow and chop through `tree_stages.png`.
 
 | Zone | Tiles | Unlock | After it opens |
 |------|-------|--------|----------------|
-| **Start** | (0,24)–(40,48) | Open on day 1 | House, pond, 12×8 field, barn, nursery, pre-built Woodland habitat, pasture, shop, south exit |
+| **Start** | (0,24)–(40,48) | Open on day 1 | House, pond, 12×8 field, barn, nursery, existing Woodland pen, pasture, shipping bin, south exit |
 | **A North Field** | (0,0)–(40,24) | Tools: clear the overgrown gate, then debris tile by tile (sickle / pickaxe / Pulaski, existing obstacle and tree rules) | Extra crop rects and a small orchard |
-| **B East Meadow** | (40,24)–(80,48) | Bought with gold (amount in the zone `.tres`) | Meadowlands habitat can then be built with Rowan materials; space for a second pasture |
-| **D Prize Land** | (40,0)–(80,24) | Win a story-gating tournament (id in the zone `.tres`; which tournament is still open) | Marsh and Lake-and-Coast habitat plots can then be built with materials |
+| **B East Meadow** | (40,24)–(80,48) | Bought with gold (amount in the zone `.tres`) | Extra pasture, fields, and scenery. Habitat use TBD |
+| **D Prize Land** | (40,0)–(80,24) | Win a story-gating tournament (`unlock_tournament_id` in the zone `.tres`, left unset) | Extra fields, pasture, and scenery. Habitat use TBD |
 
-Habitat buildings are separate from zone unlocks, per `docs/DECISIONS.md`: the
-farm starts with the first monster's habitat already built; the player can
-build every other base habitat with materials; tournament wins give upgrades
-and new areas. Zone D is that "new area." Build materials stay on
-`HabitatData.build_materials` (still empty).
+### Habitats on hold
 
-The GDD also says the player places a habitat "wherever they choose." This
-layout uses reserved plots so each biome can have the right ground (forest
-pocket, meadow, marsh, shore). If that ruling changes, the plots stay
-reserved and the player only chooses when to build, not where.
+The user may change how habitats work, so this rebuild does **not** add
+Meadowlands, Marsh, or Lake-and-Coast plots, and does not reserve habitat
+building sites in Zones B or D. Those zones are generic expansion land
+(pasture, fields, scenery) until habitats are redesigned.
+
+Keep the **existing starting Woodland habitat/pen** as it currently works in
+code (`MonsterPen` starting-habitat kind, capacity and care rules unchanged).
+Only its position moves, into the start yard at `W`. Do not add other habitat
+pens, and do not spend ART or Cody time on a new habitat layout this pass.
+
+Earlier rulings in `docs/DECISIONS.md` (farm starts with the first monster's
+habitat built; base habitats are buildable with materials; tournament wins
+can give upgrades and new areas) still stand as design, but they are out of
+scope here.
 
 ## 2. Unlock data and locked look
 
@@ -170,7 +180,8 @@ No prices, hits, or tournament names are hard-coded.
   still have light debris to clear.
 - **Zone D** is visible over a sturdier locked gate (a banner or ribbon is
   enough to mark it as a prize). The land behind can look a little wilder.
-  Winning the tournament opens the gate; habitats still need materials.
+  Winning the tournament opens the gate. Which tournament that is stays
+  unset in the zone data until story-gate tournaments are decided.
 
 Unlocked zone ids are saved. A debug key can unlock every zone.
 
@@ -202,8 +213,8 @@ Farm-specific art that does **not** exist yet, in suggested order:
    brown); if so, one extra fence set, same mask and gate frames.
 5. **House** — 128×96 (8×6 tiles), four seasons (snow on the roof, spring
    boxes). Door on the south. Anchor bottom-center (64, 96). Collision on the
-   walls; the door cell is the sleep trigger this pass (the current 16×32 bed
-   can be the mat). No interior in this pass.
+   walls; the door cell is the sleep trigger (the current 16×32 bed can be
+   the mat). Exterior only; no interior this pass.
 6. **Shipping bin** — 32×32, bottom-center anchor, four seasons if the lid or
    snow cap changes.
 7. **Locked-area debris** — bramble / log piles (16×16 and 32×16), a broken
@@ -217,14 +228,12 @@ Farm-specific art that does **not** exist yet, in suggested order:
    bottom-center (40, 80) and south door as `assets/ART_NOTES.md`.
 9. **Nursery** — 80×64 (5×4 tiles), four seasons, door south, anchor (40, 64).
    No art exists today (placeholder rect).
-10. **Shop / farm stand** — 48×32 or 32×32, temporary until the village shop
-    exists. Four seasons optional.
-11. **Pond-side props** — reeds, lily pads, a small dock (32×16 or 48×16), a
+10. **Pond-side props** — reeds, lily pads, a small dock (32×16 or 48×16), a
     bench or sitting stump. Bottom-center anchors; contact shadows as in the
     grassland / forest props.
-12. **Exit signpost** (16×32) at `X`. The Assessment portal can keep using
+11. **Exit signpost** (16×32) at `X`. The Assessment portal can keep using
     the still-missing exit-stone art from the biome roadmap.
-13. **Keep the earlier trees.** Do not redesign `tree_oak.png`,
+12. **Keep the earlier trees.** Do not redesign `tree_oak.png`,
     `tree_pine.png`, `tree_birch.png`, `tree_maple.png`, or
     `tree_stages.png`. Palette or shading touch-ups only, so the trunks and
     contact shadows sit cleanly on the new grassland meadow (and forest-pocket
@@ -235,10 +244,9 @@ Farm-specific art that does **not** exist yet, in suggested order:
     out of the farm.
 
 **Reuse, do not redo unless it no longer fits:** grassland ground and calm
-props, woodland habitat ground/objects for the Woodland pocket, multiply
-tree shadows, and the earlier tree sheets above. Marsh and Lake-and-Coast
-ground are not needed until those habitats are built (those biomes have no
-sheets yet).
+props, multiply tree shadows, the earlier tree sheets above, and the
+existing Woodland habitat sprites as they already are (starting pen only).
+No new habitat plots, farm shop, or Marsh / Lake-and-Coast ground this pass.
 
 Crops, tools, the player, and creatures are unchanged by this brief.
 
@@ -246,8 +254,7 @@ Crops, tools, the player, and creatures are unchanged by this brief.
 
 1. **Paint the farm with BiomeMap layers.** Extend `BiomeLayout` / `BiomeMap`
    (or a thin `FarmMap` on top) for grassland characters: `.` meadow, `=`
-   road, `T` tall grass, `~` pond, and a forest cell for the Woodland pocket
-   (blend ring as in `GRASSLAND_BIOME.md`). Layers bottom to top: packed-earth
+   road, `T` tall grass, and `~` pond. Layers bottom to top: packed-earth
    ground period, meadow, tall grass, pond, forest/blend, then y-sorted props
    and trees. `art = "grassland"`. The current painter only understands
    forest `g` / `.` / `s`. **Trees:** do not place `forest_trees_*` or
@@ -255,7 +262,7 @@ Crops, tools, the player, and creatures are unchanged by this brief.
    the earlier oak, pine, birch and maple sheets (`tree_oak.png` and
    siblings, grown frame, season row from the clock). Either load those
    sheets directly from `BiomeMap` / `FarmMap`, or use them from the biome
-   sprite sheets if ART packs them in (ART task 13). Keep the existing
+   sprite sheets if ART packs them in (ART task 12). Keep the existing
    multiply shadows under the trunks if the foot anchors match; otherwise
    use the contact shadow already in the species cells.
 2. **Farm grid as an overlay**, not a single 12×8 node in the middle of the
@@ -275,12 +282,21 @@ Crops, tools, the player, and creatures are unchanged by this brief.
    Keep interact spots on doors and gates.
 5. **Unlock system** from the `FarmZone` resources above. Clear-kind zones
    open when the gate debris is gone; buy-kind spend gold and open the gate;
-   tournament-kind listens for a later tournament signal (stub the hook).
-   Save `unlocked_zones`. Built vs unbuilt habitat plots hide or show the
-   habitat; Woodland starts built.
-6. **Move entities** to the start-yard positions: house/bed wake point, barn,
-   nursery, habitat, pasture, shipping bin, shop, south exit / Assessment
-   door. The shop stays a farm stand until the village exists.
+   tournament-kind listens for a later tournament signal (stub the hook;
+   `unlock_tournament_id` stays empty until that ruling). Save
+   `unlocked_zones`. Do not add habitat-plot unlock or build flows; habitat
+   layout is on hold.
+6. **Move entities** to the start-yard positions: house/bed wake point (sleep
+   at the south door; no house interior), barn, nursery, the existing
+   Woodland habitat/pen at `W` (current code, just relocated), pasture,
+   shipping bin, and the south exit / Assessment door.
+
+   **No farm shop.** Remove or hide `ShopCounter` from the farm. The shipping
+   bin takes over crop selling (today's shop instant-sell can move onto the
+   bin). Seed buying moves to the village later. Until then, do not leave a
+   shop building on the farm; keep a debug key or a hidden stub that still
+   opens `ShopUI` so seeds can be bought in tests and playtests. Flag that
+   stub in `PLACEHOLDERS.md`.
 7. **Save migration.** Bump `SaveManager.SAVE_VERSION` to 2. Keep clock and
    `PlayerState` (inventory, gold, monsters, built habitats, bonds). Do **not**
    try to remap the old 12×8 plots onto the new field: drop crop / tree /
@@ -307,7 +323,8 @@ zones in place.
 
 Order:
 
-1. User review of this plan (layout, size, unlock mix, open questions).
+1. Layout rulings are in (2026-11-28). Branch `feature/farm-rebuild` from
+   `origin/main`. Neither ART nor Cody pushes to `main`.
 2. Cody scaffolding and ART Wave 1 in parallel. Cody can paint meadow, pond
    and roads and add the camera before tilled soil or the house exist.
 3. ART Wave 2 (barn, nursery, pond props) while Cody wires Wave 1 art and
@@ -316,17 +333,17 @@ Order:
    if the sheets are unused; otherwise merge them together when both are
    ready. Do not push to `main` from the feature branches.
 
-## Open questions
+## Settled rulings (2026-11-28)
 
-Only the calls that change the layout or the art brief:
+1. **House:** exterior only this pass; sleep at the south door. No interior.
+2. **Habitats:** on hold. The user may change how habitats work. Keep only
+   the existing starting Woodland pen, relocated in the start yard. Zones B
+   and D are generic expansion land (pasture, fields, scenery); habitat use
+   TBD.
+3. **Prize Land tournament:** still undecided. Leave `unlock_tournament_id`
+   unset.
+4. **Shop:** shipping bin only. No farm shop. `ShopCounter` comes off the
+   farm; seed buying moves to the village later, with a debug or stub in the
+   meantime.
 
-1. **House interior this pass?** The plan uses an exterior only, with sleep
-   at the south door. A one-room interior can wait.
-2. **Reserved habitat plots, or player-placed?** The plan uses reserved
-   plots so each biome looks right. The GDD's "place wherever you choose"
-   would need a different brief.
-3. **Which tournament opens Zone D?** Story-gate tournaments are still
-   undecided. The zone data can stay empty until that ruling.
-4. **Shop on the farm?** Keep a temporary stand next to the shipping bin
-   until the village shop exists, or shipping bin only (seed buys move
-   later)?
+No further layout questions block this pass.
