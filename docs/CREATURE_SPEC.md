@@ -143,6 +143,10 @@ Feet on the cell's last row; pivot bottom-centre. The farmer is a 16x32 frame (2
 
 Rank colours, elder colours and species eggs cost a palette row each, not new drawings.
 
+## Locked species designs
+- **Cinderkin:** see `DECISIONS.md` 2026-11-27 (Cinderkin design): defense-only fire, bird-wing
+  shaped skin membranes that fold against the body like a bird's wings.
+
 ## Open questions
 - **A.** Resolved 2026-11-27: no pure black or white; each species' darkest and lightest shade.
 - **F.** Battle art style: the user wants the cartoon look of Nexomon's monsters (clean shapes,
