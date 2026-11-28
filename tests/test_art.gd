@@ -49,6 +49,7 @@ func _run_tests() -> void:
 	_test_woodland_art()
 	_test_woodland_creatures()
 	_test_creature_size_classes()
+	_test_cinderkin_actions()
 	_test_buildings()
 	_test_trees()
 	await _test_player_animation()
@@ -299,6 +300,37 @@ func _test_creature_size_classes() -> void:
 			im.decompress()
 		hs.append(im.get_region(Rect2i(0, 0, c, c)).get_used_rect().size.y)
 	check(hs[0] <= hs[1] + 4 and hs[1] < hs[2] and hs[2] < hs[3], "size classes ordered tiny<small<medium<large")
+
+
+## Cinderkin action sheet (ART_NOTES "cinderkin_actions.png"): 8x4 cells of 32x32, every frame drawn,
+## binary alpha, defense flare bigger than the calm puff; plus the defense portrait.
+func _test_cinderkin_actions() -> void:
+	var t := load("res://assets/sprites/cinderkin_actions.png") as Texture2D
+	check(t != null, "cinderkin_actions sheet loads")
+	if t == null:
+		return
+	check_eq(Vector2i(t.get_size()), Vector2i(256, 128), "cinderkin_actions: 8x4 cells of 32x32")
+	var img := t.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var empty := 0
+	var soft := 0
+	for i in 32:
+		var r := img.get_region(Rect2i((i % 8) * 32, (i / 8) * 32, 32, 32))
+		if r.get_used_rect().size == Vector2i.ZERO:
+			empty += 1
+	for y in 128:
+		for x in 256:
+			var a := img.get_pixel(x, y).a8
+			if a != 0 and a != 255:
+				soft += 1
+	check_eq(empty, 0, "cinderkin_actions: all 32 frames drawn")
+	check_eq(soft, 0, "cinderkin_actions: alpha is 0/255 only")
+	var calm := img.get_region(Rect2i(0, 0, 32, 32)).get_used_rect().size
+	var flare := img.get_region(Rect2i(192, 0, 32, 32)).get_used_rect().size
+	check(flare.x > calm.x and flare.y > calm.y, "cinderkin defense flare (frame 6) is bigger than the puff (frame 0)")
+	var pd := load("res://assets/portraits/cinderkin_portrait_defense.png") as Texture2D
+	check(pd != null and Vector2i(pd.get_size()) == Vector2i(64, 64), "cinderkin defense portrait 64x64")
 
 
 func _test_player_frames() -> void:

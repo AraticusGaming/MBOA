@@ -199,18 +199,35 @@ def tufts(cv, mask, pts, col):
             cv.put(x, y, col)
 
 
-def build_portrait():
+def build_portrait(mode="calm"):
+    """64x64 bust. mode "calm" (default portrait, holding Wet Waxweed) or "defense" (spines out,
+    flaming tips, fierce eyes)."""
+    defense = mode == "defense"
     cv = Canvas(64, 64)
-    # shoulders / body with membranes peeking out
+    if defense:   # waxy spines bristling out of the head/back fur, tips burning
+        for ang in (150, 166, 182, 198, 214, 236, 252, 268, 284, 300, 322, 338, 354, 10, 26):
+            a = math.radians(ang)
+            ux, uy = math.cos(a), math.sin(a)
+            bx, by = 31.5 + ux * 17, 33 + uy * 16
+            ln = 12 if 230 < ang < 310 else 13
+            tip = (bx + ux * ln, by + uy * ln)
+            sp = cv.poly([(bx - uy * 3.2, by + ux * 3.2), tip, (bx + uy * 3.2, by - ux * 3.2)])
+            cv.part(sp, lambda x, y, tip=tip: "yellow_pale" if math.dist((x, y), tip) < 4 else
+                    ("cream" if (x + y) % 3 else "sand"), outer="brown", inner="brown")
+            fl = cv.stroke([tip, (tip[0] + ux * 2, tip[1] + uy * 2 - 3)], 2.2, 0.4)
+            fl = {q for q in fl if 1 <= q[0] <= 62 and 0 <= q[1] <= 63}
+            flame(cv, fl, hot=0)
+    # shoulders with the gliding membrane folded at each side (tan, darker edge stripe)
     for side in (0, 1):
         def X(x):
             return x if side == 0 else 63 - x
-        wing = cv.poly([(X(14), 48), (X(4), 50), (X(0.5), 55), (X(3), 58), (X(5), 57), (X(7), 61),
-                        (X(10), 60), (X(12), 63.5), (X(18), 63.5)])
+        wing = cv.poly([(X(15), 48), (X(6), 52), (X(1), 58), (X(2), 63.5), (X(17), 63.5)])
         d = depth(wing)
-        cv.part(wing, lambda x, y: "ember_amber" if d[(x, y)] == 0 and (x, y + 1) not in wing
-                else ("ember_glow" if d[(x, y)] < 2 else "ember_orange"),
-                outer="red_dark", inner="red_dark")
+        cv.part(wing, lambda x, y: "brown" if d[(x, y)] == 0 and (x, y + 1) not in wing or d[(x, y)] == 0 and
+                ((x - 1, y) not in wing if side == 0 else (x + 1, y) not in wing) else
+                ("tan" if d[(x, y)] == 1 else "brown_light"), outer="outline", inner="outline")
+        for k in range(1, 10):   # fold line
+            cv.put(X(15 - k), 51 + k * 0.8 // 1, "brown_mid")
     body = cv.ellipse(10, 44, 53, 80)
     cv.part(body, banded(body, FUR_L, FUR, FUR_D), outer="outline", inner="outline")
     chest = cv.poly([(20, 48), (44, 48), (42, 63.5), (22, 63.5)])
@@ -219,100 +236,104 @@ def build_portrait():
     cv.part(chest, lambda x, y: CHEST_D if x > 38 and y > 52 else CHEST, outer=None)
     for x in range(20, 44, 4):  # fluffy tuft edge where chest meets fur
         cv.put(x, 47, CHEST); cv.put(x + 1, 46, CHEST)
-    for x, y in ((26, 56), (27, 57), (36, 55), (37, 56), (31, 60), (32, 61), (24, 61), (40, 60)):
-        cv.put(x, y, CHEST_D)
-    # ears
+    # waxy spine glints hidden in the shoulder fur
+    for x, y, col in ((13, 50, "green_pale"), (15, 52, "yellow_pale"), (50, 50, "ember_amber"),
+                      (48, 52, "green_pale"), (12, 55, "ember_amber"), (51, 55, "yellow_pale")):
+        if (x, y) in body and cv.px.get((x, y)) in (FUR, FUR_L, FUR_D):
+            cv.put(x, y, col)
+    # big veined glider ears, pinkish-orange inside
     for side in (0, 1):
         def X(x):
             return x if side == 0 else 63 - x
-        e = cv.poly([(X(5), 7), (X(27), 19), (X(11), 34)])
+        tilt = 3 if defense else 0   # pinned back a little when alarmed
+        e = cv.poly([(X(2 + tilt), 3 + tilt), (X(27), 18), (X(11), 34)])
         cv.part(e, banded(e, FUR_L, FUR, FUR_D), outer="outline", inner="outline")
-        ie = cv.poly([(X(7), 11.5), (X(24), 19), (X(12.5), 31)])
+        ie = cv.poly([(X(5 + tilt), 8 + tilt), (X(24), 18.5), (X(12.5), 31)])
         d = depth(ie)
-        cv.part(ie, lambda x, y: ["ember_glow", "ember_glow", "ember_orange", "ember_amber",
-                                  "ember_yellow", "ember_cream"][min(5, d[(x, y)])], outer=None)
-        # moth-leaf veins: a midrib and branches from the ear base fanning toward the rim
+        cv.part(ie, lambda x, y: ["skin_shadow", "skin", "skin", "pink", "skin"][min(4, d[(x, y)])], outer=None)
         base = (X(13), 30)
-        for tx, ty in ((8, 14), (11, 15), (15, 17), (19, 18.5), (22, 19), (9, 20)):
+        for tx, ty in ((6 + tilt, 10 + tilt), (10, 13), (15, 16), (20, 18), (8, 18)):
             for k in range(0, 21):
                 px_, py_ = round(base[0] + (X(tx) - base[0]) * k / 20), round(base[1] + (ty - base[1]) * k / 20)
                 if (px_, py_) in ie and d[(px_, py_)] >= 1 and k > 3:
-                    cv.put(px_, py_, "ember_deep" if k % 3 else "ember_orange")
-        # flame burst on the ear tip
-        etip = cv.stroke([(X(5.5), 9), (X(5), 5), (X(6.5), 0.5)], 2.4, 0.4)
-        etip |= cv.stroke([(X(7.5), 9), (X(9), 6), (X(11), 4.5)], 1.3, 0.3)
-        flame(cv, etip, hot=0)
-        # fur tufts along the inner ear rim
-        for t in range(3):
+                    cv.put(px_, py_, "skin_shadow" if k % 4 else "pink")
+        for t in range(3):   # fur tufts along the inner ear rim
             tx, ty = X(13 + t * 2), 27 - t
             cv.put(tx, ty, FUR_L); cv.put(tx, ty - 1, FUR_L)
     # head
     head = cv.ellipse(11, 13, 52, 51)
     cv.part(head, banded(head, FUR_L, FUR, FUR_D), outer="outline", inner=CHEST_D)
-    # cheek fluff + muzzle (cream), jagged fluffy outer edge
     mz = cv.ellipse(20, 34, 43, 52) & head
     mz |= (cv.ellipse(13, 40, 25, 52) | cv.ellipse(38, 40, 50, 52)) & head  # cheek fluff
     mz |= cv.poly([(14, 46), (10, 48), (17, 49)]) | cv.poly([(49, 46), (53, 48), (46, 49)])
     cv.part(mz, lambda x, y: CHEST_D if y > 48 or x > 44 else CHEST, outer=None)
-    tufts(cv, head, [(14, 40), (13, 42), (49, 40), (50, 42), (31, 14), (33, 15), (29, 16)], FUR_L)
-    # tousled fur (the only hedgehog hint): a few darker flecks on the crown
-    for x, y in ((24, 20), (27, 18), (37, 18), (40, 20), (22, 24), (42, 24), (30, 15), (34, 15)):
-        if (x, y) in head:
-            cv.put(x, y, FUR_D)
-    # forehead dark mark under the crest
-    for y in range(17, 24):
-        for x in (30, 31, 32, 33):
-            if abs(x - 31.5) < (24 - y) * 0.35 + 0.6:
-                cv.put(x, y, FUR_D)
-    # eyes: big, round, glowing amber
-    for ex in (16, 37):
+    tufts(cv, head, [(14, 40), (13, 42), (49, 40), (50, 42)], FUR_L)
+    # sugar-glider dorsal stripe: dark band from the crown down to between the eyes
+    for y in range(13, 27):
+        w = 2.6 if y < 20 else 2.6 - (y - 20) * 0.35
+        for x in range(28, 36):
+            if abs(x - 31.5) < w and (x, y) in head:
+                cv.put(x, y, "brown_dark" if abs(x - 31.5) < w - 1 else "brown")
+    for x, y, col in ((22, 19, "green_pale"), (41, 19, "ember_amber"), (18, 24, "yellow_pale"),
+                      (45, 24, "green_pale"), (26, 16, "yellow_pale"), (37, 16, "green_pale")):
+        cv.put(x, y, col)   # waxy spine glints in the crown fur
+    # eyes: big, round, glossy amber
+    for k, ex in enumerate((16, 37)):
         em = cv.ellipse(ex, 23, ex + 10, 35)
         cv.part(em, lambda x, y: "ember_amber" if y < 28 else ("ember_orange" if y < 33 else "ember_deep"),
                 outer="outline", inner="outline")
-        pm = cv.ellipse(ex + 3, 26, ex + 7, 33)
+        if defense:
+            pm = cv.ellipse(ex + 4, 26, ex + 6, 33)
+        else:
+            pm = cv.ellipse(ex + 3, 26, ex + 7, 33)
         cv.part(pm, "outline", outer=None)
-        for x in range(ex + 3, ex + 8):  # warm glow at the bottom of the pupil
+        for x in range(ex + 3, ex + 8):
             if (x, 33) in em and (x, 34) in em:
                 cv.put(x, 34, "ember_yellow")
         hl = cv.ellipse(ex + 2, 25, ex + 4, 27)
         cv.part(hl, "white_warm", outer=None)
-        cv.put(ex + 7, 31, "white_warm")
-    # nose + mouth + blush
+        cv.put(ex + 7, 31, "white_warm"); cv.put(ex + 8, 30, "ember_cream")
+        if defense:   # fierce brow slanting down toward the nose
+            for i in range(11):
+                xx = ex + i
+                yy = 22 + (i * 4 // 10 if k == 0 else (10 - i) * 4 // 10)
+                cv.put(xx, yy, "outline"); cv.put(xx, yy + 1, "outline")
+    # nose, mouth, blush
     for x, y in ((30, 38), (31, 38), (32, 38), (33, 38), (31, 39), (32, 39)):
         cv.put(x, y, "pink")
     cv.put(31, 38, "white_warm")
-    for x, y in ((31, 40), (32, 40), (31, 41), (32, 41), (30, 42), (29, 42), (28, 41),
-                 (33, 42), (34, 42), (35, 41)):
-        cv.put(x, y, "brown_mid")
-    for x, y in ((18, 40), (19, 40), (20, 40), (43, 40), (44, 40), (45, 40)):
+    if defense:   # open hissing mouth
+        mo = cv.ellipse(28, 41, 35, 46)
+        cv.part(mo, lambda x, y: "red_dark" if y < 44 else "pink", outer="outline", inner="outline")
+        cv.put(29, 41, "white_warm"); cv.put(34, 41, "white_warm")
+    else:
+        for x, y in ((31, 40), (32, 40), (31, 41), (32, 41), (30, 42), (29, 42), (28, 41),
+                     (33, 42), (34, 42), (35, 41)):
+            cv.put(x, y, "brown_mid")
+    for x, y in ((18, 40), (19, 40), (20, 40), (43, 40), (44, 40), (45, 40), (19, 41), (44, 41)):
         cv.put(x, y, "pink")
-    # whiskers (soft, short)
-    for x, y in ((12, 38), (11, 38), (13, 41), (12, 42)):
+    for x, y in ((12, 38), (11, 38), (13, 41), (12, 42)):   # whisker dots
         cv.put(x, y, FUR_D); cv.put(63 - x, y, FUR_D)
-    # fluffy cream ruff: tufts breaking the cheek and chest outline
-    for x, y in ((9, 44), (8, 46), (9, 48), (10, 50), (54, 44), (55, 46), (54, 48),
-                 (53, 50)):
-        cv.put(x, y, CHEST); cv.put(x + (1 if x < 32 else -1), y, CHEST)
-        cv.put(x, y + 1, "outline" if (x, y + 1) not in cv.px else CHEST_D)
-    # wing veins radiating from the shoulders
-    for side in (0, 1):
-        def X(x):
-            return x if side == 0 else 63 - x
-        for tx, ty in ((2, 55), (4, 59), (8, 62), (3, 52)):
-            for k in range(0, 15):
-                px_, py_ = round(X(14) + (X(tx) - X(14)) * k / 14), round(50 + (ty - 50) * k / 14)
-                if cv.px.get((px_, py_)) in ("ember_glow", "ember_orange", "ember_amber") and k > 2:
-                    cv.put(px_, py_, "ember_deep")
-    # flame crest
-    cr = cv.stroke([(31.5, 18), (31, 12), (33, 7), (35, 2)], 3.2, 0.5)
-    cr |= cv.stroke([(29, 16), (27, 11), (26.5, 8)], 1.8, 0.4)
-    cr |= cv.stroke([(34, 16), (36.5, 12), (38, 10)], 1.4, 0.3)
-    flame(cv, cr, hot=0)
-    # a few drifting embers
-    for x, y, col in ((5, 40, "ember_amber"), (57, 36, "ember_yellow"), (59, 44, "ember_orange"),
-                      (3, 30, "ember_yellow"), (44, 4, "ember_amber"), (20, 6, "ember_orange")):
-        cv.put(x, y, col)
+    if defense:
+        for x, y, col in ((5, 44, "ember_amber"), (58, 40, "ember_yellow"), (60, 48, "ember_orange"),
+                          (3, 36, "yellow_pale"), (56, 30, "ember_amber"), (8, 30, "ember_orange")):
+            cv.put(x, y, col)   # oil droplets and embers
+    else:
+        # holding a sprig of Wet Waxweed against the chest, two cream paws around it
+        ww = build_waxweed()
+        px = ww.load()
+        for y in range(16):
+            for x in range(16):
+                if px[x, y][3]:
+                    cv.px[(24 + x, 48 + y)] = next(n for n, h in PALETTE_NAMES if c(n) == px[x, y])
+        for pxx in (22, 37):
+            pm = cv.ellipse(pxx, 55, pxx + 4, 60)
+            cv.part(pm, lambda x, y: FUR_D if y > 58 else (FUR_L if y < 57 else FUR), outer="outline", inner="outline")
+            cv.put(pxx + 1, 59, "brown_mid"); cv.put(pxx + 3, 59, "brown_mid")
     return cv.image()
+
+
+PALETTE_NAMES = [(n, h) for n, h in __import__("palette").PALETTE]
 
 
 # --------------------------------------------------------------------------
@@ -410,11 +431,15 @@ def main():
     outputs = {
         "cinderkin": gen_creature_sizes.build_cinderkin(),
         "cinderkin_portrait": build_portrait(),
+        "cinderkin_portrait_defense": build_portrait("defense"),
+        "cinderkin_actions": __import__("cinderkin_draw").build_actions(),
         "item_wet_waxweed": build_waxweed(),
     }
     paths = {
         "cinderkin": (ROOT / "assets/sprites/cinderkin.png", (256, 128)),
         "cinderkin_portrait": (ROOT / "assets/portraits/cinderkin_portrait.png", (64, 64)),
+        "cinderkin_portrait_defense": (ROOT / "assets/portraits/cinderkin_portrait_defense.png", (64, 64)),
+        "cinderkin_actions": (ROOT / "assets/sprites/cinderkin_actions.png", (256, 128)),
         "item_wet_waxweed": (ROOT / "assets/sprites/item_wet_waxweed.png", (16, 16)),
     }
     for k, img in outputs.items():
