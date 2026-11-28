@@ -33,3 +33,20 @@ where it differs from the GDD. Dated entries, newest last.
   - **Aging:** monsters grow old and become elders.
   - **Breeding festival:** a yearly seasonal event where visiting breeders offer rare monsters to pair with.
 
+## 2026-11-27 (creature art)
+Full spec in `docs/CREATURE_SPEC.md`.
+- **Extra overworld animations:** yes (sleep, eat, happy, hurt).
+- **Battle art:** a separate, much more detailed animated sprite; small creatures must still look small next to bigger ones.
+- **Ages:** babies get a smaller sprite; elders look worn and old.
+- **Ranks** influence a monster's colouring.
+- **Male and female** look different enough to tell apart easily.
+- **Eggs:** species-specific eggs are welcome if they stay cheap to make.
+- **Colours:** up to 16 per creature, shades of its own primary colours, with black and white always included (e.g. Rockback: greens, gold, greys and browns).
+- **No pure black or white** in creature palettes: ART's coloured-outline rule stands; each species uses its own darkest and lightest shade.
+
+## 2026-11-27 (Cinderkin design, locked)
+- **Fire is defense only.** A calm Cinderkin shows no flame and no visible spines. Flames (and the spines) appear only when it is threatened, attacked or spooked. (ART's v4 states already follow this.)
+- **Membranes are bird-wing shaped, made of skin** (not the round sugar-glider flap): a long straight leading edge from wrist to a pointed tip, a scalloped trailing edge like the tips of flight feathers, and thin ribs running through the skin from the arm toward the edge.
+- **They fold like a bird's wings.** When not gliding the membranes tuck neatly against the sides, ribs folded, tip pointing back along the body; they don't hang as loose flank skin. Spread only to glide (and in the defense display if it helps the pose).
+- Concept direction: the user's preferred look is the big-eyed, fluffy-chested design (big amber eyes, cream chest ruff, orange-lined ears), with fire only in defense.
+
