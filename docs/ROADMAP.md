@@ -71,10 +71,10 @@ Test creature: the Cinderkin (`docs/creatures/cinderkin.md`). Slice simplificati
 - [ ] Creature sprites for moss_bun, blue_jay, bramble_cub in the room (still coloured boxes); exit stone art
 
 ## Farm rebuild (planned, see `docs/FARM_REBUILD.md`)
-The current farm is one 40×23-tile screen on the Milestone 1 tileset. Rebuild it as a bigger grassland map (80×48 tiles) with a pond, a redesigned layout, and expansion zones that unlock later (tool-cleared, bought, or tournament-won). Shipping bin only (no farm shop). Habitat layout is on hold except the existing starting Woodland pen. Use the earlier oak / pine / birch / maple trees and `tree_stages.png` for planted trees, not the newer biome tree sheets.
-- [ ] Plan (`docs/FARM_REBUILD.md`)
-- [ ] ART: farm tiles and buildings in the grassland style; keep the earlier trees (branch `art/farm-rebuild`)
-- [ ] Cody: BiomeMap farm layers, camera, unlocks, earlier trees in the painter, save migration, tests (branch `feature/farm-rebuild`)
+Rebuild the one-screen farm as one fully open Stardew-style farm on the grassland look: 80×64 tiles, house (log cabin) top-right with the shipping bin beside it, a small cleared patch near the house, a big open field covered in debris the player clears with tools (rocks, stumps, logs, weeds, bushes, trees), two ponds toward the south, a forest border and exits on the east, south and north edges. No locked zones and no unlock system. The player places their own fences; only the pasture comes pre-fenced. Barn is rough-cut timber, nursery matches. Shipping bin only (the placeholder shop counter stays until a seed source replaces it). Habitat layout is on hold except the existing starting Woodland pen. Use the earlier oak / pine / birch / maple trees and `tree_stages.png` for planted trees, not the newer biome tree sheets.
+- [x] Plan (`docs/FARM_REBUILD.md`, rewritten 2026-11-28 for the open farm)
+- [ ] ART: re-bake the 80×64 map; log cabin, rough-timber barn, nursery, shipping bin, placeable fence and gate set, debris set; keep the earlier trees (branch `art/farm-rebuild`, already has the grassland ground, forest ring, woodland trees and scatter)
+- [ ] Cody: remove zones, farm-wide grid, debris objects with tool clearing, drops and weed regrowth, placeable fences and gates, pre-fenced pasture, layout wiring, save v2 migration, tests (branch `feature/farm-rebuild`)
 
 ## Conventions
 - Data in `resources/` as `.tres`; logic in `scripts/`; undecided numbers live in config resources, never hard-coded.

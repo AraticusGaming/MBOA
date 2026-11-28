@@ -50,3 +50,10 @@ Full spec in `docs/CREATURE_SPEC.md`.
 - **They fold like a bird's wings.** When not gliding the membranes tuck neatly against the sides, ribs folded, tip pointing back along the body; they don't hang as loose flank skin. Spread only to glide (and in the defense display if it helps the pose).
 - Concept direction: the user's preferred look is the big-eyed, fluffy-chested design (big amber eyes, cream chest ruff, orange-lined ears), with fire only in defense.
 
+## 2026-11-28 (open farm)
+Supersedes the earlier farm-rebuild zone plan (expansion zones, gold purchase and tournament unlock are dropped). Full plan in `docs/FARM_REBUILD.md`.
+- **No locked zones.** The whole farm is open from day one. It starts covered in debris (rocks, stumps, logs, weeds, bushes, trees) that the player clears with tools. No zone unlock system, no gold purchase, no `unlock_tournament_id`.
+- **Fences are placeable.** The player places their own fences (and gates). Only the pasture comes pre-fenced. The crop field is not pre-fenced.
+- **House:** a log cabin (exterior only; sleep at the door). **Barn:** rough-cut timber. The nursery follows the same style. All match the new 16-bit grassland look and the earlier oak / pine / birch / maple trees.
+- **Layout follows Stardew Valley's Standard Farm:** house toward the top with the shipping bin beside it, a small cleared patch near the house, one big open debris-covered field filling most of the map, ponds toward the lower side, forest border, exits on the edges. Adapted to 80×64 tiles.
+- **Unchanged:** shipping bin only, no farm shop (the placeholder shop counter stays only until a seed source replaces it); habitats on hold (only the existing starting Woodland pen); earlier trees only.

@@ -1,349 +1,471 @@
 # Farm rebuild
 
-Plan for a redesigned, bigger farm on the grassland biome look, with a pond and
-expansion zones that unlock later. User rulings (2026-11-28): redesign both the
-layout and the graphics; grassland look with a pond; bigger farm, areas that
-unlock later. Follow-up rulings (same day): house is exterior only, sleep at
-the door; habitat layout is on hold (keep only the existing starting Woodland
-pen); Prize Land's tournament id stays unset; shipping bin only, no farm shop.
-This document is the brief for ART (`art/farm-rebuild`) and Cody
-(`feature/farm-rebuild`). Numbers that are still open live in config `.tres`
-files, never in scripts.
+Plan for a redesigned, bigger farm on the grassland biome look, modelled on
+Stardew Valley's Standard Farm: **one fully open farm, covered in debris the
+player clears with tools, with player-placed fences.** There are no locked
+zones and no unlock system. This document is the brief for ART
+(`art/farm-rebuild`) and Cody (`feature/farm-rebuild`). Numbers that are still
+open live in config `.tres` files, never in scripts.
 
-The current farm (`scenes/farm/farm.tscn`) is one 40×23-tile screen (640×368 px)
-on the Milestone 1 `farm_tiles.png` atlas. There is no house (only an outdoor
-bed), no `Camera2D` (the player is clamped with `world_bounds`), and fences do
-not block movement. Crop soil is a 12×8 `FarmGrid` at (224, 144). The Woodland
-habitat, pasture, barn, nursery and a placeholder `ShopCounter` are already
-placed; the Assessment is a temporary farm portal (the GDD Assessment happens
-at the Association before the farm exists). The rebuild removes the farm shop;
-the starting Woodland pen stays, relocated into the new yard.
+## Rulings that shape this plan
+
+Earlier rulings (2026-11-28, still standing): redesign both layout and
+graphics; grassland biome look with a pond; bigger farm; house is exterior only
+(sleep at the door); habitats are on hold (keep only the existing starting
+Woodland pen); shipping bin only, no farm shop; earlier oak / pine / birch /
+maple trees on the farm.
+
+**Open-farm rulings (2026-11-28, these replace the old zone plan):**
+
+1. **No locked zones.** The whole farm is open from day one. Zone A / B / D,
+   `FarmZone` resources, `unlock_tournament_id`, gold purchase and the
+   `unlocked_zones` save key are dropped.
+2. **Debris instead of locks.** The farm is covered in debris (rocks, stumps,
+   logs, weeds, bushes, plus choppable trees) that the player clears with tools.
+3. **Placeable fences.** A fence is an item the player places. **Only the
+   pasture comes pre-fenced.** The crop field is not pre-fenced.
+4. **Buildings.** House = log cabin (exterior only, sleep at the door). Barn =
+   rough-cut timber. The nursery follows suit. Everything matches the new
+   16-bit grassland look and the earlier trees.
+5. **Layout follows Stardew's Standard Farm** (section 1).
+
+The current `main` farm (`scenes/farm/farm.tscn`) is one 40x23-tile screen on
+the Milestone 1 `farm_tiles.png` atlas, with a 12x8 `FarmGrid` at (224, 144),
+no house (only an outdoor bed), no `Camera2D`, and fences that do not block
+movement.
 
 ## 1. Size and layout
 
-**Map size: 80×48 tiles (1280×768 px).** Two viewports wide, a little over two
-tall (viewport is 640×360, 16 px tiles). At the placeholder walk speed (80 px/s)
-a full crossing is about 16s, short enough to stay cozy. The starting yard is
-the southwest 40×24 block: one screen, compact and readable. The other three
-quadrants are locked until the player unlocks them.
+### Reference: Stardew Valley's Standard Farm
 
-```
-                 x 0                    40                    80
-            y  0 +-----------------------+-----------------------+
-                 | ZONE A  North Field   | ZONE D  Prize Land    |
-                 | tool-cleared          | tournament-locked     |
-                 | extra crops, orchard  | fields, pasture,      |
-                 |                       | scenery (habitat TBD) |
-           y 24  +-----------------------+-----------------------+
-                 | START YARD  (open)    | ZONE B  East Meadow   |
-                 | house, pond, crops,   | bought with gold      |
-                 | barn, nursery,        | extra pasture and     |
-                 | woodland pen, pasture,| fields (habitat TBD)  |
-                 | shipping, south exit  |                       |
-           y 48  +-----------------------+-----------------------+
-```
+Research (Stardew Valley Wiki "Farm Maps", the Standard Farm page, and the
+`Maps/Farm` data): the Standard Farm is **80x65 tiles** (16 px tiles, origin top
+left). Key features:
 
-West of the start yard is the map edge (tree line). South of it is the road
-to the village / world map, not another field.
+| Feature | Stardew Standard Farm |
+|---------|-----------------------|
+| Farmhouse | North-east, door at about (64, 15) |
+| Shipping bin | Directly right of the house |
+| Abandoned greenhouse | West of the house (door about (28, 16)) |
+| Cave | Near the north edge (about (34, 5)); Grandpa's shrine in the north-west corner |
+| Field | One big open field. 3,427 tillable tiles; largest contiguous rectangle 63x31 |
+| Pond | A single pond in the south |
+| Exits | East to the Bus Stop (x 80, y 15-18), south to Cindersap Forest (x 40, y 65), north to the Backwoods (x 40, y -1) |
+| Debris | Trees, weeds, grass, twigs and rocks scattered over the field; they respawn. Large stumps, logs and boulders need upgraded tools and never respawn. The area around the house starts mostly clear |
+| Fences | None on the map. Player-made, placed one tile at a time |
 
-### Starting yard (tiles x 0–39, y 24–47)
+### Our adaptation: 80x64 tiles (1280x1024 px)
 
-One character is one tile. The camera should be able to frame this block as a
-single readable scene (house and pond as landmarks, field in the middle,
-creature homes on the east).
+**Map size changes from 80x48 to 80x64.** Reasons:
 
-```
-             1         2         3
-   0123456789012345678901234567890123456789
-24 FFFFFF====FFFFFFFFFFFFFFFFFFFFFF====FFFF
-25 F..HHHHHHHH....BBBBB.NNNNN.............F
-26 F..HHHHHHHH....BBBBB.NNNNN.............F
-27 F..HHHHHHHH....BBBBB.NNNNN....TT.......F
-28 F..HHHHHHHH....BBBBB.NNNNN.............F
-29 F..HHHHHHHH....BB=BB.NN=NN.............F
-30 F.....HH=======================........F
-31 F..........=======.FCCCCCCCCCCCCF......F
-32 F..........=======.FCCCCCCCCCCCCF.WWWWWW
-33 F...~~~~~~~~=======FCCCCCCCCCCCCF.WWWWWW
-34 F...~~~~~~~~=======FCCCCCCCCCCCCF.WWWWWW
-35 F...~~~~~~~~=======C=CCCCCCCCCCCF.WWWWWW
-36 F...~~~~~~~~=======FCCCCCCCCCCCCF.WWWWWW
-37 F....~~~~~~.=======FCCCCCCCCCCCCF.WWWWWW
-38 F.........T.=======FCCCCCCCCCCCCF.WW=WWW
-39 F.........T.=======FCCCCCCCCCCCCF......G
-40 F...........=======................PPPPG
-41 F...........=======.S..............PPPPP
-42 F...........=======................PPPPP
-43 F...TT......=======................PPPPP
-44 F...........=======................PPPPP
-45 F...........=======................PP=PP
-46 F...........=======....................F
-47 FFFFFFFFFFFF====X=======FFFFFFFFFFFFFFFF
-```
+- Stardew's feel comes from the house-strip at the top, one very big field in
+  the middle, and ponds at the bottom. At 48 rows the field is only about 30
+  rows once the forest ring and house strip are taken out; at 64 rows it is
+  about 40.
+- 80x64 gives about **3,600 tillable cells** (3,083 open field, 74 lane, 369
+  home clearing, 96 starter patch), close to Stardew's 3,427. At 80x48 there
+  would be only about 2,500.
+- Width stays 80 (two viewports at 640 px). The map is generated from data
+  (`tools/art/farm_layout.py`), so the change is a re-bake, not a redraw.
+- Walking: crossing at the placeholder 80 px/s is about 16 s east-west and
+  about 13 s north-south, still cozy.
+
+Everything below is data. ART's `farm_layout.py` and Cody's layout resource
+must read the same numbers.
+
+**Legend** (one character = one tile, `x 0-79`, `y 0-63`):
 
 | Glyph | Meaning |
 |-------|---------|
-| `.` | meadow |
-| `=` | path / packed-earth road |
-| `~` | pond (sand shore + water, grassland prefab) |
-| `C` | starting crop field (12×8 tillable, fenced) |
-| `H` | house (8×6, door south; exterior only this pass, sleep at the door) |
-| `B` | barn (5×5 / 80×80, door south) |
-| `N` | nursery (5×4, door south) |
-| `W` | existing starting Woodland habitat/pen (current code, relocated; habitat layout is on hold) |
-| `P` | pasture |
-| `S` | shipping bin (crop selling; no shop on the farm) |
-| `T` | farm tree — oak, pine, birch or maple from the earlier species sheets (see Trees below). Two sit on the field's west side so Wet Waxweed can be planted |
-| `F` | fence |
-| `G` | gate (north to Zone A, east to Zone B) |
-| `X` | exit to the village / world map (Assessment portal stays beside it for now) |
+| `F` | forest border (minimum 3 tiles thick; ART shapes the inner edge organically, up to about 6 deep, with the grassland blend ring) |
+| `.` | open meadow: **debris-covered, tillable** (this is the big field) |
+| `,` | home clearing: meadow, **debris-free**, tillable (around the house) |
+| `=` | packed-earth road (2 wide), not tillable |
+| `~` | pond (sand shore plus water), water blocks movement and refills the watering can |
+| `C` | starter patch: 12x8 cleared meadow, tillable, **not fenced, not pre-tilled** |
+| `H` | house (8x6, log cabin, door `d` on the south) |
+| `B` | barn (5x5, rough-cut timber, door `d` on the south) |
+| `N` | nursery (5x4, door `d` on the south) |
+| `S` | shipping bin (2x2) |
+| `$` | temporary shop counter (placeholder, see Shop below) |
+| `W` | existing starting Woodland pen (current code, relocated; gate `g` on the bottom edge) |
+| `P` | pasture, **pre-fenced** (fence ring on its edge cells, gate `g` on the bottom edge) |
+| `g` | gate cell |
+| `d` | door cell |
+| `\|` | debris-free walking lane (not drawn as a road; see Debris) |
+| `X` | exit to the village / world map (east) and the Assessment portal / south trail (south) |
+| `x` | north trail stub (future area; for now a dead-end clearing with a closed, signposted gate) |
+| `A` | Assessment portal / signpost (temporary, beside the south exit) |
 
-The `W` cells are only the existing starting Woodland habitat/pen, moved into
-the start yard, still using the current `MonsterPen` / habitat code. Do not
-design new habitat plots or a forest-pocket layout in this pass; habitat
-layout is on hold (see below).
+```
+    0         1         2         3         4         5         6         7         
+    01234567890123456789012345678901234567890123456789012345678901234567890123456789
+ 0  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFxxFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 1  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF==FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF==FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 3  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF==FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 4  FFF..........................................................................FFF
+ 5  FFF...............................................,,,,,,,,,,,,,,,,,,,,,,,,,..FFF
+ 6  FFF...............................................,,,,,,,,,,,,,,,,,,,,,,,,,..FFF
+ 7  FFF.WWWWWW....PPPPPPPP............................,,,,,,,,,,,,,,,,,,,,,,,,,..FFF
+ 8  FFF.WWWWWW....PPPPPPPP............................,,,,,,,,,,,,,,,,,,,,,,,,,..FFF
+ 9  FFF.WWWWWW....PPPPPPPP............................,,,,,,,,HHHHHHHH,,,,,,,,,..FFF
+10  FFF.WWWWWW....PPPPPPPP.....BBBBB..................,,,,,,,,HHHHHHHH,,,,,,,,,..FFF
+11  FFF.WWWWWW....PPPPPPPP.....BBBBB...NNNNN..........,,,,,,,,HHHHHHHH,,,,,,,,,..FFF
+12  FFF.WWWWWW....PPPPPPPP.....BBBBB...NNNNN..........,,$$,,,,HHHHHHHH,,,,,,,,,..FFF
+13  FFF.WWggWW....PPPggPPP.....BBBBB...NNNNN..........,,$$,,,,HHHHHHHH,SS,,,,,,..FFF
+14  FFF...==.........==........BBdBB...NNdNN..........,,,,,,,,HHHddHHH,SS,,,,,,..FFF
+15  FFF...==.........==..........==......==...........,,,,,,,,,,,==,,,,==,,,,,,..FFF
+16  FFF...=========================================================================X
+17  FFF...=========================================================================X
+18  FFF...............................................,,,,,,,,,,,,,,,,,,,,,,,,,..FFF
+19  FFF....................................||.........,,,,CCCCCCCCCCCC,,,,,,,,,..FFF
+20  FFF....................................||.........,,,,CCCCCCCCCCCC,,,,,,,,,..FFF
+21  FFF....................................||.........,,,,CCCCCCCCCCCC,,,,,,,,,..FFF
+22  FFF....................................||.........,,,,CCCCCCCCCCCC,,,,,,,,,..FFF
+23  FFF....................................||.........,,,,CCCCCCCCCCCC,,,,,,,,,..FFF
+24  FFF....................................||.........,,,,CCCCCCCCCCCC,,,,,,,,,..FFF
+25  FFF....................................||.........,,,,CCCCCCCCCCCC,,,,,,,,,..FFF
+26  FFF....................................||.........,,,,CCCCCCCCCCCC,,,,,,,,,..FFF
+27  FFF....................................||.........,,,,,,,,,,,,,,,,,,,,,,,,,..FFF
+28  FFF....................................||....................................FFF
+29  FFF....................................||....................................FFF
+30  FFF....................................||....................................FFF
+31  FFF....................................||....................................FFF
+32  FFF....................................||....................................FFF
+33  FFF....................................||....................................FFF
+34  FFF....................................||....................................FFF
+35  FFF....................................||....................................FFF
+36  FFF....................................||....................................FFF
+37  FFF....................................||....................................FFF
+38  FFF....................................||....................................FFF
+39  FFF....................................||....................................FFF
+40  FFF....................................||....................................FFF
+41  FFF....................................||....................................FFF
+42  FFF............~~~~....................||....................................FFF
+43  FFF...........~~~~~~...................||....................................FFF
+44  FFF..........~~~~~~~~..................||....................................FFF
+45  FFF..........~~~~~~~~..................||....................................FFF
+46  FFF...........~~~~~~...................||............~~~~....................FFF
+47  FFF............~~~~....................||.........~~~~~~~~~~.................FFF
+48  FFF....................................||.......~~~~~~~~~~~~~~...............FFF
+49  FFF....................................||......~~~~~~~~~~~~~~~~..............FFF
+50  FFF....................................||......~~~~~~~~~~~~~~~~..............FFF
+51  FFF....................................||......~~~~~~~~~~~~~~~~..............FFF
+52  FFF....................................||......~~~~~~~~~~~~~~~~..............FFF
+53  FFF....................................||.......~~~~~~~~~~~~~~...............FFF
+54  FFF....................................||.........~~~~~~~~~~.................FFF
+55  FFF....................................||............~~~~....................FFF
+56  FFF....................................==....................................FFF
+57  FFF....................................==....................................FFF
+58  FFF....................................==A...................................FFF
+59  FFF....................................==....................................FFF
+60  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF==FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+61  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF==FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+62  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF==FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+63  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFXXFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+Counter({'.': 3083, 'F': 954, ',': 369, '=': 182, '~': 156, 'C': 96, '|': 74, 'P': 54, 'H': 46, 'W': 40, 'B': 24, 'N': 19, '$': 4, 'g': 4, 'S': 4, 'd': 4, 'X': 4, 'x': 2, 'A': 1})
+```
+
+### Placement table (tiles: x, y, w, h)
+
+| Element | Rect | Door / gate | Notes |
+|---------|------|-------------|-------|
+| Forest border | rows 0-3, rows 60-63, cols 0-2, cols 77-79 | exits cut through | Trees from the earlier species sheets only |
+| House | (58, 9, 8, 6) | door (61-62, 14), spur (61-62, 15) | Door cells are the sleep trigger |
+| Shipping bin | (67, 13, 2, 2) | interact on the south, (67-68, 15) | Right of the house, as in Stardew |
+| Home clearing | (50, 5, 25, 23) | n/a | No debris; trees only on its outer edge for framing |
+| Starter patch | (54, 19, 12, 8) | n/a | The only pre-cleared farmable patch; the existing 12x8 `FarmGrid` size |
+| Temporary shop counter | (52, 12, 2, 2) | south | Placeholder; remove when a seed source replaces it |
+| Barn | (27, 10, 5, 5) | door (29, 14), spur (29-30, 15) | The "greenhouse slot" of Stardew's map |
+| Nursery | (35, 11, 5, 4) | door (37, 14), spur (37-38, 15) | |
+| Pasture (pre-fenced) | (14, 7, 8, 7) | gate (17-18, 13), spur (17-18, 14-15) | Fence ring on the outer cells |
+| Woodland pen | (4, 7, 6, 7) | gate (6-7, 13), spur (6-7, 14-15) | The "Grandpa's shrine corner"; habitat on hold, current code |
+| Main road | (6, 16, 74, 2) | to the east exit (79, 16-17) | Every spur meets it |
+| South exit road | (39, 56, 2, 8) | exit (39-40, 63) | Assessment portal at (41, 58) |
+| North trail stub | (39, 0, 2, 4) | closed gate at (39-40, 0) | Future; no gameplay now |
+| Main pond | ellipse about 16x9 centred (55, 51) | n/a | Lower middle-right; ART composes it from the pond blob (not only the 6x4 stamps) |
+| Small pond | ellipse about 7x6 centred (17, 45) | n/a | Lower left |
+| Debris-free lane | (39, 19, 2, 37) | n/a | Guarantees a walkable north-south route from the road to the south exit |
+
+Compared with Stardew's top-strip arrangement: house top-right with the bin
+beside it and a cleared patch near it, big open field filling the middle,
+ponds at the bottom, buildings along the top, forest around the edge, and
+exits on the east, south and north edges.
+
+### Debris
+
+Debris is what the player clears. It is **gameplay data**, not scenery: it
+lives in `FarmGrid` cells (one object per cell, saved in the farm state), is
+removed by tools, drops items, and some of it regrows. This is the main change
+from ART's baked scatter (which paints non-interactive sprites).
+
+| Debris | Tool | Hits | Drops | Regrows | Notes |
+|--------|------|------|-------|---------|-------|
+| Weeds / tall grass | Sickle | 1 | nothing (optional `fiber`) | Yes, daily | Does not block walking |
+| Small rock | Pickaxe | 2 | `stone` x1 | Yes, rarely | Blocks walking |
+| Large rock | Pickaxe | 4 | `stone` x3 | No | Blocks walking; still one cell |
+| Stump | Pulaski | 4 | `wood` | No | Blocks walking |
+| Log | Pulaski | 6 | `wood` | No | Blocks walking |
+| Bush | Pulaski | 2 | `wood` | No | Blocks walking |
+| Grown tree | Pulaski | the existing tree rules (6 to fall, 4 for the stump) | `wood` | planted ones regrow | Choppable field trees use the earlier species sheets (stump column) |
+
+All numbers are starting values in `ObstacleData` `.tres` files and a
+`resources/farm/debris_config.tres` (densities, regrowth rates, season
+multipliers). v1 keeps every debris object to **one cell** (sprites may rise
+above it, up to 16 wide x 24 tall). Multi-cell boulders and upgraded-tool
+gates (Stardew's steel tools) are out of scope.
+
+**Starting density** (on the roughly 3,600 tillable cells, tuned in config):
+weeds about 6%, small rocks about 2.5%, large rocks about 0.5%, stumps about
+0.7%, logs about 0.4%, bushes about 0.8%, choppable trees about 1.5%. Denser
+near the forest border, sparse near the house. The **home clearing, starter
+patch, building clear rings (2 tiles), roads and the lane get no blocking
+debris.** Debris generation is seeded, saved, and must keep every door, exit,
+pond shore and the lane reachable (flood fill with rocks, stumps, logs, bushes
+and trees as blockers). **Regrowth:** each morning a few weeds (and rarely a
+small rock) appear on empty, untilled, debris-eligible cells, never on tilled,
+planted, fenced, road or building cells, and not in winter (config).
+
+### Fences and gates (placeable)
+
+- A fence is a placeable item (`fence` and `gate`). The player places one per
+  cell on an empty, untilled, debris-free cell and removes it with the
+  Pulaski, which returns the item. There is no crafting menu yet: placing
+  spends `wood` directly (cost in config) or draws from a starter stack; flag
+  the choice in `PLACEHOLDERS.md`.
+- Fences autotile (4-bit `N=1 E=2 S=4 W=8`), block the player and wandering
+  monsters, and gates toggle open and closed with collision.
+- **The pasture starts pre-fenced:** its ring is just placed fences (with its
+  gate), which the player may edit later. The crop field is open.
+- The Woodland pen keeps its current built-in enclosure (it is a built
+  habitat, habitats on hold).
 
 ### Trees
 
-Farming is as important as breeding, so trees on the farm are a first-class
-farm verb, not just scenery. The farm uses **our earlier trees**, not the
-newer forest / grassland biome tree sheets (`forest_trees_*.png`,
-`grassland_trees_*.png`, including the grassland apple tree).
+Farming matters as much as breeding, so trees are a first-class farm verb.
+The farm uses **our earlier trees only**, not `forest_trees_*` /
+`grassland_trees_*`.
 
-- **Placed and scenic trees** (yard, tree line, Zone A orchard, around the
-  existing Woodland pen, and any biome room that should match the farm):
+- **Scenic border trees and trees in the home clearing edge:**
   `assets/sprites/tree_oak.png`, `tree_pine.png`, `tree_birch.png`,
-  `tree_maple.png` (commits `2a06f56` / `56afd80`). Each sheet is 240×320,
-  48×80 cells, five stage columns (seed, seedling, sapling, grown, stump) by
-  four season rows, anchor bottom-center (24, 80). See `assets/ART_NOTES.md`.
-- **Planted and chopped FarmGrid trees** keep
-  `assets/sprites/tree_stages.png` (commit `ebe6557`, 160×48, 32×48 frames,
-  five stages). That is the sheet already wired on `placeholder_tree.tres`.
+  `tree_maple.png` (240x320, 48x80 cells, five stage columns, four season
+  rows). ART's `woodland_trees_{season}.png` (grown frames of exactly those
+  sheets) is the baked, grounded version for the painter.
+- **Choppable field trees** (about 1.5% of the field, grown oak / pine / birch
+  / maple) are `FarmGrid` trees drawn from the species sheets (grown frame,
+  stump column after chopping).
+- **Planted and chopped trees** keep `assets/sprites/tree_stages.png`.
 
-The start-yard `T` cells are a mix of grown oak, pine, birch and maple (two
-west of the field for Waxweed, two near the nursery, two in the southwest
-meadow). Map-edge tree lines and the North Field orchard use the same four
-species. Grown trees are choppable; the player can also plant new ones, which
-grow and chop through `tree_stages.png`.
+### Buildings (art direction)
 
-### Expansion zones
+- **House: a log cabin.** Round or hewn logs with corner notches, a shingle or
+  shake roof, a stone chimney, a plank door, small shuttered windows; warm
+  honey-brown logs against the grassland green. 128x96 (8x6), four seasons
+  (snow on the roof, window boxes in spring). Exterior only.
+- **Barn: rough-cut timber.** Unplaned planks with visible saw marks and a few
+  knots, board-and-batten walls, a hay door, a weathered shingle roof; greyer
+  and rougher than the cabin. Five 80x80 frames (base plus four upgrades),
+  four seasons.
+- **Nursery:** the same rough-cut timber family as the barn but smaller and
+  tidier (lighter planks, a lantern, a nest-box detail), 80x64.
+- **Shipping bin:** a lidded, rough plank box, 32x32.
+- All use the project palette, a 1 px coloured outline (no pure black),
+  binary alpha, 16 px grid, and bottom-centre anchors.
 
-| Zone | Tiles | Unlock | After it opens |
-|------|-------|--------|----------------|
-| **Start** | (0,24)–(40,48) | Open on day 1 | House, pond, 12×8 field, barn, nursery, existing Woodland pen, pasture, shipping bin, south exit |
-| **A North Field** | (0,0)–(40,24) | Tools: clear the overgrown gate, then debris tile by tile (sickle / pickaxe / Pulaski, existing obstacle and tree rules) | Extra crop rects and a small orchard |
-| **B East Meadow** | (40,24)–(80,48) | Bought with gold (amount in the zone `.tres`) | Extra pasture, fields, and scenery. Habitat use TBD |
-| **D Prize Land** | (40,0)–(80,24) | Win a story-gating tournament (`unlock_tournament_id` in the zone `.tres`, left unset) | Extra fields, pasture, and scenery. Habitat use TBD |
+### Shop
 
-### Habitats on hold
+No farm shop. **Keep the placeholder `ShopCounter` (`$`) on the farm for now**
+so seeds can still be bought, until a seed source (village shop, debug stub)
+replaces it. Flag it in `PLACEHOLDERS.md`. The shipping bin handles crop
+selling. Habitats stay on hold.
 
-The user may change how habitats work, so this rebuild does **not** add
-Meadowlands, Marsh, or Lake-and-Coast plots, and does not reserve habitat
-building sites in Zones B or D. Those zones are generic expansion land
-(pasture, fields, scenery) until habitats are redesigned.
+## 2. Data
 
-Keep the **existing starting Woodland habitat/pen** as it currently works in
-code (`MonsterPen` starting-habitat kind, capacity and care rules unchanged).
-Only its position moves, into the start yard at `W`. Do not add other habitat
-pens, and do not spend ART or Cody time on a new habitat layout this pass.
-
-Earlier rulings in `docs/DECISIONS.md` (farm starts with the first monster's
-habitat built; base habitats are buildable with materials; tournament wins
-can give upgrades and new areas) still stand as design, but they are out of
-scope here.
-
-## 2. Unlock data and locked look
-
-A `FarmLayout` resource (`resources/farm/farm_layout.tres`) holds map size,
-the grassland `BiomeLayout` rows, tillable rects per zone, and a list of
-`FarmZone` resources (`resources/farm/zones/*.tres`). A `FarmZone` has:
-
-- `id`, `display_name`, `rect` (tiles)
-- `starts_unlocked` (only `start` is true)
-- `unlock_kind`: `clear` / `buy` / `tournament`
-- `unlock_cost` (gold; 0 if not bought)
-- `unlock_materials` (item id → amount; 0/empty if not used)
-- `unlock_tournament_id` (empty until tournaments are designed)
-- `locked_look`: `overgrowth` / `fence` / `gate`
-- `tillable_rects` (added to the farm grid when the zone is open and the cells are clear)
-
-No prices, hits, or tournament names are hard-coded.
-
-**How locked areas look:**
-
-- **Zone A** is visible and almost walkable, in the Stardew sense. The north
-  gates are blocked by debris (brambles, logs, rocks, tall grass). Once those
-  cells are cleared, the player can enter and clear the rest. Uncleared cells
-  are not tillable. Use grassland tall-grass blobs plus debris props.
-- **Zone B** is visible over a closed fence and gate: a wild meadow the
-  player cannot walk into. Buying the zone opens the gate; the meadow can
-  still have light debris to clear.
-- **Zone D** is visible over a sturdier locked gate (a banner or ribbon is
-  enough to mark it as a prize). The land behind can look a little wilder.
-  Winning the tournament opens the gate. Which tournament that is stays
-  unset in the zone data until story-gate tournaments are decided.
-
-Unlocked zone ids are saved. A debug key can unlock every zone.
+A `FarmLayout` resource (`resources/farm/farm_layout.tres`) holds: map size
+(80x64), the ground glyph rows, tillable mask (or rects), building footprints
+and doors, the pasture fence ring, exits, the lane, and the debris config
+reference. There is **no zone list and no unlock data.** ART's
+`tools/art/farm_layout.py` is the source of the baked map; the scene and the
+layout resource must agree with it (a test checks the numbers match).
 
 ## 3. ART task list (`art/farm-rebuild`)
 
-Reuse the grassland sheets as the farm's ground: meadow, tall grass, pond,
-packed-earth road, and calm props, four seasons, same layout swap as the
-forest room. Trees are the earlier species sheets, not the biome apple /
-round / pine sprites (see Trees above, and the tree item below). Palette, 16 px tiles, binary alpha, nearest, bottom-center
-anchors, and the blob mask (`N=1 NE=2 E=4 SE=8 S=16 SW=32 W=64 NW=128`) stay
-as in `docs/art/GRASSLAND_BIOME.md`, `docs/art/STYLE_PROMPT.md`,
-`docs/CREATURE_SPEC.md`, and `assets/ART_NOTES.md`. Do not hand-edit PNGs.
+Build on the existing branch (see "What ART has already built" below). Keep
+the grassland ground, forest ring, blend, tall grass and pond tiles, the dirt
+period, `woodland_trees_*` and the scatter art. Palette, 16 px tiles, binary
+alpha, nearest, bottom-centre anchors, and the blob mask
+(`N=1 NE=2 E=4 SE=8 S=16 SW=32 W=64 NW=128`) stay as in
+`docs/art/GRASSLAND_BIOME.md`, `docs/art/STYLE_PROMPT.md`,
+`docs/CREATURE_SPEC.md` and `assets/ART_NOTES.md`. Do not hand-edit PNGs.
 
-Farm-specific art that does **not** exist yet, in suggested order:
+**Wave 1:**
 
-**Wave 1 (blocks the new look):**
+1. **Re-bake the map for the open farm (80x64)** from `tools/art/farm_layout.py`:
+   new size, the layout in section 1, ground = **meadow everywhere inside the
+   forest ring** (the baked dirt under every cell stays, but untilled field
+   cells must read as grass, not bare earth), two-wide roads only where the
+   table says, the main pond and the small pond, the forest ring with the
+   gaps for the three exits. Remove `ZONES`, zone gates, locked-zone roads and
+   the field fence from the layout script.
+2. **House (log cabin)**, **barn (rough-cut timber, 5 frames)**, **nursery**,
+   **shipping bin** as described above, four seasons each, with footprints:
+   house 128x96 anchor (64, 96); barn 80x80 anchor (40, 80); nursery 80x64
+   anchor (40, 64); bin 32x32 anchor (16, 32). Door rows exactly as in the
+   placement table. Put each into a sheet with a JSON of rects, anchors and
+   wall / collision boxes (like `woodland_sprites.json`).
+3. **Placeable fence and gate set:** 16-tile 4-bit autotile plus open and
+   closed H and V gates, four seasons (snow caps in winter), one set (a
+   rough-timber rail that matches the barn). A second tint for the pasture is
+   optional.
+4. **Debris set** in the grassland palette, four seasons, each 16 wide and up
+   to 24 tall, bottom-centre anchored, one-cell footprint: **small rock, large
+   rock, stump, log, weeds (2 variants), bush**. Reuse and recolour the
+   existing grassland / forest props where they fit (`stones`, `boulder`,
+   `shrub`, `stump`, `log`, `bush`, `rock_small`, `rock_large`) rather than
+   redrawing, and add what is missing. Add a "hit" or "cleared" feedback
+   frame only if it is cheap.
+5. **Tilled and watered soil** (47-tile blob over meadow) and the dirt
+   **farm path** autotile, only if you want the tilled field to look better
+   than the existing `farm_dirt_*` period; the current dirt can stay as the
+   fallback.
 
-1. **Tilled soil** — 47-tile blob autotile over meadow (same idea as the pond
-   set). Rectangular fields can stay straight; the blob is so edges sit on
-   meadow instead of hard-cutting it. 16×16 tiles.
-2. **Watered soil** — the same layout, darker / wetter (today's 4↔5 swap).
-   Optional light season tints (winter frost); seams and rects must not change.
-3. **Farm paths** — 16-tile 4-bit autotile (`N=1 E=2 S=4 W=8`, same as today's
-   path 40–55) that sits on meadow with a grass rim. Use the existing grassland
-   packed-earth road for the south exit road only.
-4. **Farm fences and gates** — 16-tile 4-bit autotile plus open/closed H and V
-   gates, 16×16, four seasons (snow caps in winter). This also replaces
-   `pasture_tiles.png` if the pasture keeps a distinct rail (white-washed vs
-   brown); if so, one extra fence set, same mask and gate frames.
-5. **House** — 128×96 (8×6 tiles), four seasons (snow on the roof, spring
-   boxes). Door on the south. Anchor bottom-center (64, 96). Collision on the
-   walls; the door cell is the sleep trigger (the current 16×32 bed can be
-   the mat). Exterior only; no interior this pass.
-6. **Shipping bin** — 32×32, bottom-center anchor, four seasons if the lid or
-   snow cap changes.
-7. **Locked-area debris** — bramble / log piles (16×16 and 32×16), a broken
-   or overgrown gate, a closed buy-gate, a sturdier prize-gate. Tall grass
-   already exists in the grassland set.
+**Wave 2:** pond-side props (reeds, lily pads, a small dock, a sitting stump),
+exit signposts (east village, south Assessment), the closed north-trail gate.
 
-**Wave 2 (buildings and pond dressing):**
+Do not redesign `tree_oak.png`, `tree_pine.png`, `tree_birch.png`,
+`tree_maple.png` or `tree_stages.png` (touch-ups only). Do not use
+`forest_trees_*` or `grassland_trees_*` on the farm. ART does **not** write
+gameplay code: Cody owns `scenes/farm/farm.tscn` and every script under
+`scripts/` except the pure-data tools listed below.
 
-8. **Barn redone** at the new grassland detail, still **five** 80×80 frames
-   (base + four upgrades, `barn_upgrades` 0–4), four seasons, same
-   bottom-center (40, 80) and south door as `assets/ART_NOTES.md`.
-9. **Nursery** — 80×64 (5×4 tiles), four seasons, door south, anchor (40, 64).
-   No art exists today (placeholder rect).
-10. **Pond-side props** — reeds, lily pads, a small dock (32×16 or 48×16), a
-    bench or sitting stump. Bottom-center anchors; contact shadows as in the
-    grassland / forest props.
-11. **Exit signpost** (16×32) at `X`. The Assessment portal can keep using
-    the still-missing exit-stone art from the biome roadmap.
-12. **Keep the earlier trees.** Do not redesign `tree_oak.png`,
-    `tree_pine.png`, `tree_birch.png`, `tree_maple.png`, or
-    `tree_stages.png`. Palette or shading touch-ups only, so the trunks and
-    contact shadows sit cleanly on the new grassland meadow (and forest-pocket
-    ground). Then either pack those species into the grassland / forest biome
-    sprite sheets (same rects, seasons, and anchors as `ART_NOTES.md`), or
-    leave the files where they are and have Cody point `BiomeMap` at them.
-    The newer `forest_trees_*.png` and `grassland_trees_*.png` sheets stay
-    out of the farm.
-
-**Reuse, do not redo unless it no longer fits:** grassland ground and calm
-props, multiply tree shadows, the earlier tree sheets above, and the
-existing Woodland habitat sprites as they already are (starting pen only).
-No new habitat plots, farm shop, or Marsh / Lake-and-Coast ground this pass.
-
-Crops, tools, the player, and creatures are unchanged by this brief.
+**What ART owns after this brief:** `tools/art/*`, `assets/**`, the baked
+`assets/maps/farm_ground.json`, `woodland_*`, art tests. **Cody owns:**
+everything in `scripts/` and `scenes/`, resources, and gameplay tests.
+`scripts/world/farm_scatter.gd` (ART wrote it) changes hands to Cody for the
+changes below.
 
 ## 4. Cody task list (`feature/farm-rebuild`)
 
-1. **Paint the farm with BiomeMap layers.** Extend `BiomeLayout` / `BiomeMap`
-   (or a thin `FarmMap` on top) for grassland characters: `.` meadow, `=`
-   road, `T` tall grass, and `~` pond. Layers bottom to top: packed-earth
-   ground period, meadow, tall grass, pond, forest/blend, then y-sorted props
-   and trees. `art = "grassland"`. The current painter only understands
-   forest `g` / `.` / `s`. **Trees:** do not place `forest_trees_*` or
-   `grassland_trees_*` (apple / tree_round / biome pine) on the farm. Place
-   the earlier oak, pine, birch and maple sheets (`tree_oak.png` and
-   siblings, grown frame, season row from the clock). Either load those
-   sheets directly from `BiomeMap` / `FarmMap`, or use them from the biome
-   sprite sheets if ART packs them in (ART task 12). Keep the existing
-   multiply shadows under the trunks if the foot anchors match; otherwise
-   use the contact shadow already in the species cells.
-2. **Farm grid as an overlay**, not a single 12×8 node in the middle of the
-   screen. Soil is a TileMapLayer using the new tilled/watered blob, drawn on
-   meadow. Tillable cells come from the layout's field rects in unlocked,
-   cleared zones. Tool, crop, tree and obstacle rules stay. Starting
-   scenic trees in the new yard are oak / pine / birch / maple (including
-   the two by the field for Waxweed). Planted and chopped FarmGrid trees
-   keep `tree_stages.png` via `TreeData` (`placeholder_tree.tres`).
-3. **Camera.** Add a `Camera2D` that follows the player. Limits are the full
-   map (0,0)–(1280,768) so locked land can peek at the edges. Pixel-snapped,
-   no (or very little) drag. Replace `Player.world_bounds` (today
-   `Rect2(8, 32, 624, 320)`) with the new map, plus a small margin.
-4. **Collision and y-sort.** Enable y-sort on the farm (buildings, trees,
-   player, wandering monsters). Collision on pond water, building walls,
-   fences (they do not block today), tree trunks, and locked-zone gates.
-   Keep interact spots on doors and gates.
-5. **Unlock system** from the `FarmZone` resources above. Clear-kind zones
-   open when the gate debris is gone; buy-kind spend gold and open the gate;
-   tournament-kind listens for a later tournament signal (stub the hook;
-   `unlock_tournament_id` stays empty until that ruling). Save
-   `unlocked_zones`. Do not add habitat-plot unlock or build flows; habitat
-   layout is on hold.
-6. **Move entities** to the start-yard positions: house/bed wake point (sleep
-   at the south door; no house interior), barn, nursery, the existing
-   Woodland habitat/pen at `W` (current code, just relocated), pasture,
-   shipping bin, and the south exit / Assessment door.
+Start from `origin/main`. Take ART's `art/farm-rebuild` once Ledan has merged
+it (it is a clean fast-forward of main today); do not re-implement what it
+already does.
 
-   **No farm shop.** Remove or hide `ShopCounter` from the farm. The shipping
-   bin takes over crop selling (today's shop instant-sell can move onto the
-   bin). Seed buying moves to the village later. Until then, do not leave a
-   shop building on the farm; keep a debug key or a hidden stub that still
-   opens `ShopUI` so seeds can be bought in tests and playtests. Flag that
-   stub in `PLACEHOLDERS.md`.
-7. **Save migration.** Bump `SaveManager.SAVE_VERSION` to 2. Keep clock and
-   `PlayerState` (inventory, gold, monsters, built habitats, bonds). Do **not**
-   try to remap the old 12×8 plots onto the new field: drop crop / tree /
-   obstacle cells, apply the new starting layout, and leave only `start`
-   unlocked. Mention this in `PLACEHOLDERS.md`.
-8. **Tests.** Update `test_farm` (grid / field rects, no hard-coded 12×8
-   assumption where the layout is now data), `test_save` (v1 → v2 migration:
-   monsters and inventory survive, plots reset), new unlock tests, a
-   grassland farm layout size check (80×48), and art tests for the new
-   sheets when they land. Keep `tests/run_all.sh /home/box/bin/godot` green.
+1. **Remove the zone system.** Delete `FarmZoneMarker`, the `Zones` nodes in
+   `farm.tscn`, the zone handling in `BakedBiomeMap._collect_zone`, and every
+   `overgrowth` / `unlock_*` / `locked_look` field. No unlock code, no gold
+   purchase, no tournament hook, no `unlocked_zones` save key.
+2. **Farm-wide `FarmGrid`.** Replace the 12x8 grid with one grid covering the
+   80x64 map (origin (0, 0)). A tillable mask from the layout says which
+   cells can be tilled (meadow only: not forest, pond, road, building, fence).
+   Keep tool, crop, tree and obstacle rules. Do not draw the whole grid every
+   frame: soil stays on the `TileMapLayer`, and obstacles, crops and trees
+   draw only inside the camera rect (or as sprites), since there are 5,120
+   cells.
+3. **Debris objects and clearing.** Add obstacle kinds from the table
+   (`weed`, `small_rock`, `large_rock`, `stump`, `log`, `bush`) as
+   `ObstacleData` `.tres`: tool, hits, drop item and amount, art frame. The
+   Pulaski clears stump / log / bush. Items: keep `stone` and `wood`; add
+   `fiber` only if wanted. Blocking debris blocks walking (collision on the
+   cell); weeds do not. Show the ART sprites (not the placeholder rect), with
+   a hit flash and a clear sound hook.
+4. **Debris generation, regrowth and persistence.** A seeded generator
+   (`FarmDebris`) fills the eligible cells from `debris_config.tres`
+   densities, with the exclusions in section 1 (home clearing, starter patch,
+   building clear rings, roads, lane), then verifies reachability of every
+   door, exit, pond shore and the lane (reuse the flood fill in
+   `FarmScatter`). Run it once when a new farm is created; the result lives in
+   `FarmPlot` (so it is saved). Daily regrowth per the config. Cleared
+   obstacles never come back from a reload.
+5. **Placeable fences and gates.** `fence` and `gate` items, a place and
+   remove action (place on an empty untilled cell, remove with the Pulaski,
+   item refunded), 4-bit autotiling, collision (a `TileMapLayer` physics layer
+   rather than one node per fence), gates that toggle open and closed, saved
+   in `FarmPlot`. Fences block the player and monsters. A cell with a fence
+   cannot be tilled or planted. Placement cost is data (`wood` per fence, or a
+   starter stack); flag it in `PLACEHOLDERS.md`.
+6. **Pre-fenced pasture.** The pasture's ring is placed as normal fences on a
+   new farm (including its gate) and can be removed later. Do **not** fence the
+   crop field. The Woodland pen keeps its current enclosure.
+7. **Layout, camera, scenery.** Load the 80x64 layout from the layout
+   resource (no magic numbers in `farm.tscn`): move the house footprint and
+   bed wake point to the door, the barn, nursery, pasture, Woodland pen, bin,
+   `ShopCounter` (kept for now), and the Assessment portal to the positions
+   in section 1. `FarmCamera` limits and `Player.world_bounds` come from the
+   map size, not constants. Keep `BakedBiomeMap` for the ground, forest ring
+   and scenic border trees, but exclude the open field from `FarmScatter` (no
+   unclearable props in the field; the field's trees and rocks are debris
+   objects now).
+8. **Save compatibility.** Bump `SaveManager.SAVE_VERSION` to 2 and write a
+   `migrate()` step. A v1 save keeps `clock` and `player_state` (inventory,
+   gold, monsters, bonds). Its 12x8 `farm` plots and old `farm_scatter` are
+   dropped and the new farm is generated. **`FarmGrid.from_dict` must not
+   trust the saved `grid_size`** (today it overwrites the node's size; an old
+   12x8 would shrink the new farm). Save plots **sparsely** (only cells with
+   something on them); a full 5,120-cell array on every daily autosave is too
+   big. Give the scatter payload a layout version (and map size) so a changed
+   layout drops the saved trees instead of putting them inside a new
+   building. Mention the reset in `PLACEHOLDERS.md`.
+9. **Tests.** Update `test_farm`, `test_save` (v1 to v2 migration: monsters and
+   inventory survive, plots reset, grid size is the farm size), `test_biome`
+   (80x64, field is meadow not dirt, replace the "bare dirt under the 12x8
+   plot" check), `test_scatter`; new tests for debris clearing and drops,
+   debris reachability, regrowth rules, fence place / remove / gate collision,
+   pre-fenced pasture, and that the layout resource and baked map agree. Keep
+   `tests/run_all.sh /home/box/bin/godot` green.
 
-Until Wave 1 art lands, the farm can already run on grassland meadow, pond,
-the earlier oak / pine / birch / maple trees, `tree_stages.png` for planted
-trees, and placeholder rects for the new buildings, with the camera and
-zones in place.
+## What ART has already built on `art/farm-rebuild` (08834fc)
+
+All of this stays and is built on; none of it needs to be redone.
+
+- Grassland v2 ground baked from an ASCII layout (`tools/art/farm_layout.py`,
+  `build_farm_map.py` -> `assets/maps/farm_ground.json`), forest ring with the
+  blend set, tall grass, pond stamps, seasonal swap, and a seamless dirt
+  period (`farm_dirt_*`).
+- `woodland_trees_{season}.png` (grown frames of our oak / maple / birch /
+  pine), with `woodland_sprites.json` for rects, shadows and trunks;
+  `BiomeLayout.tree_art = "woodland"`.
+- `BakedBiomeMap` (painter), `FarmScatter` (seeded Poisson-style tree and prop
+  scatter with reachability), `FarmCamera`, `FarmFootprint` (a placeholder
+  building block with walls and a door), `FarmTileMapping`
+  `draw_empty` / `FarmDecor.draw_paths` switches, and a `farm_scatter` key in
+  the save.
+
+**Changes this plan makes to that work:** remove `FarmZoneMarker` and zones;
+re-bake at 80x64 with the new layout and meadow-covered field; remove the
+pre-built field fence and locked-zone roads; keep scatter only outside the
+field; replace `FarmFootprint` placeholders with the real building art.
 
 ## 5. Branches and order
 
 | Branch | Owner | What |
 |--------|-------|------|
-| `docs/farm-rebuild` | Ledan | This plan and the roadmap note. Do not merge until the user is happy with the layout. |
-| `art/farm-rebuild` | ART | Farm-specific tiles and buildings, grassland style. |
-| `feature/farm-rebuild` | Cody | Map, camera, grid overlay, unlocks, migration, tests. |
+| `docs/farm-rebuild` | Ledan | This plan, the roadmap entry and the decision record. Merge when the user is happy with the layout. |
+| `art/farm-rebuild` | ART | Farm art and the re-baked map (see section 3). |
+| `feature/farm-rebuild` | Cody | Farm-wide grid, debris, fences, layout wiring, save v2, tests. |
 
 Order:
 
-1. Layout rulings are in (2026-11-28). Branch `feature/farm-rebuild` from
-   `origin/main`. Neither ART nor Cody pushes to `main`.
-2. Cody scaffolding and ART Wave 1 in parallel. Cody can paint meadow, pond
-   and roads and add the camera before tilled soil or the house exist.
-3. ART Wave 2 (barn, nursery, pond props) while Cody wires Wave 1 art and
-   the unlock / save work.
-4. Ledan reviews each branch, runs the tests, and merges. ART can go first
-   if the sheets are unused; otherwise merge them together when both are
-   ready. Do not push to `main` from the feature branches.
+1. Ledan reviews `art/farm-rebuild` as it stands, merges it (or asks ART for
+   fixes first), and merges this plan.
+2. ART Wave 1 (re-bake, buildings, fences, debris) and Cody's non-art work
+   (zone removal, farm-wide grid, debris objects with placeholder drawing,
+   fences with placeholder drawing, save v2) run in parallel. Cody does not
+   wait for art: placeholder rects and the existing props are enough.
+3. Cody wires ART's sheets as they land.
+4. Ledan reviews each branch, runs the tests and merges. Nobody pushes to
+   `main` but Ledan.
 
 ## Settled rulings (2026-11-28)
 
-1. **House:** exterior only this pass; sleep at the south door. No interior.
-2. **Habitats:** on hold. The user may change how habitats work. Keep only
-   the existing starting Woodland pen, relocated in the start yard. Zones B
-   and D are generic expansion land (pasture, fields, scenery); habitat use
-   TBD.
-3. **Prize Land tournament:** still undecided. Leave `unlock_tournament_id`
-   unset.
-4. **Shop:** shipping bin only. No farm shop. `ShopCounter` comes off the
-   farm; seed buying moves to the village later, with a debug or stub in the
-   meantime.
-
-No further layout questions block this pass.
+1. **House:** log cabin, exterior only; sleep at the south door. No interior.
+2. **Barn:** rough-cut timber. **Nursery** follows the same style.
+3. **No locked zones.** One open farm covered in clearable debris.
+4. **Fences:** placeable. Only the pasture is pre-fenced; the crop field is
+   not.
+5. **Layout:** adapted from Stardew's Standard Farm, 80x64 tiles.
+6. **Habitats:** on hold. Keep only the existing starting Woodland pen.
+7. **Shop:** shipping bin only; the placeholder `ShopCounter` stays only until
+   a seed source replaces it.
+8. **Trees:** earlier oak / pine / birch / maple sheets and `tree_stages.png`
+   only.
