@@ -1,0 +1,24 @@
+{
+ "1": {
+  "3,8": "lush_shadow",
+  "4,8": "lush_dark",
+  "6,8": "meadow_mid",
+  "10,8": "lush_dark",
+  "3,9": "lush_shadow",
+  "4,9": "lush_dark",
+  "7,9": "lush_dark",
+  "5,10": "lush_dark",
+  "6,10": "lush_shadow",
+  "7,10": "lush_mid",
+  "8,10": "lush_shadow",
+  "9,10": "lush_dark",
+  "5,11": null,
+  "6,11": "lush_shadow",
+  "7,11": "lush_mid",
+  "8,11": "lush_shadow",
+  "9,11": null,
+  "6,12": "lush_shadow",
+  "7,12": "lush_mid",
+  "8,12": "lush_shadow"
+ }
+}

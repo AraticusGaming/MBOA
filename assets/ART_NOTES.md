@@ -171,6 +171,26 @@ Tiles 0-7 and 13-18 are fully opaque ground tiles; 8-12 and 24-55 belong on a la
 | 3 | harvest-ready (turnip-style root) |
 Transparent background; draw on a layer above tilled/watered soil (tiles 4/5).
 
+## assets/sprites/crops_starter.png (64x80, 16x16 frames, 4 columns x 5 rows)
+Starter crops, pipeline art (generator -> `tools/art/pixelize.py` ramp `crops` -> tiny fix lists),
+built by `python3 tools/art/build_starter_crops.py`. Same 4-frame layout as crop_basic.png; every
+frame is anchored bottom-centre with the last content row on y=15 (crop_basic convention: the
+frame carries its own small soil lip), transparent background, binary alpha, palette colours only.
+Source generations: `/workspace/reference/gen/crops_<name>.jpg` (2x2 grid per crop: TL seed, TR
+sprout, BL growing, BR ripe) and `crop_icons_*.jpg`. Frame index = row * 4 + column.
+| row | crop | frames 0..3 (seed, sprout, growing, ripe) | harvest item icon |
+|----:|------|--------------------------------------------|-------------------|
+| 0 | Waxweed | curly green moss sprouting: one curl, 3 curls, shaggy tuft, full moist ringlet mound | `item_waxweed.png` (moist green), `item_waxweed_dried.png` (dark red) |
+| 1 | Carrot | seed mound, 2-leaf sprout, frond tuft + orange crown, big orange carrot + fronds | `item_carrot.png` |
+| 2 | Strawberry | seed mound, 2-leaf sprout, leafy plant with white flower, ripe red berries | `item_strawberry.png` |
+| 3 | Potato | seed-potato mound, 2-leaf sprout, bushy leaves, two golden potatoes | `item_potato.png` |
+| 4 | Cabbage | seed mound, 2-leaf sprout, open rosette with centre bud, round pale head in ruffled leaves | `item_cabbage.png` |
+Waxweed frames all read green and moist (the dried state is item-only, `item_waxweed_dried.png`,
+the same bundle re-toned through a green -> dark-red palette remap). Suggested `stage_frames`
+per crop: `[row*4, row*4+1, row*4+2, row*4+3]`, `sheet frame_size` 16x16, `sprite_tint` white
+(no tint needed). Fix lists (cell coordinates 0-15 inside the frame): `tools/art/fixes/crop_*.json`
+(`{"<stage>": {"x,y": "palette_name"}}`).
+
 ## assets/sprites/cinderkin.png (256x128, 32x32 frames, 8 columns x 4 rows) - Tiny class
 Cinderkin (Critter + Fire), **v1d pipeline sheet** (user-approved 2026-11-28; replaces the v4
 code-drawn sheet). Built by `python3 tools/art/build_cinderkin_sheet.py` from the approved A2
@@ -222,8 +242,13 @@ Bust/face view, transparent background; frame it with the dialogue/UI box like t
   pinned back, fierce brows, narrowed pupils, hissing mouth, oil droplets and embers.
 
 ## Items
-- `assets/sprites/item_wet_waxweed.png` (16x16): Wet Waxweed, Cinderkin's favorite food.
-  Damp moss clump with water sheen and a drip. Transparent; item icons use `item_<snake_name>.png`
+- `assets/sprites/item_waxweed.png` / `item_wet_waxweed.png` (16x16, identical art): Wet Waxweed
+  (moist green curly moss with dew), Cinderkin's favorite food. `item_wet_waxweed.png` is kept
+  because `resources/items/wet_waxweed.tres` references it. `item_waxweed_dried.png`: the dried,
+  dark-red, extremely flammable version.
+- `item_carrot.png`, `item_strawberry.png`, `item_potato.png`, `item_cabbage.png` (16x16): the
+  starter-crop harvests.
+- All item icons are transparent; item icons use `item_<snake_name>.png`
   in `assets/sprites/` until there are enough items for an atlas.
 
 ## Godot integration status (Cody)

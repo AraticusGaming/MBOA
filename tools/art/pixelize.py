@@ -66,6 +66,12 @@ RAMPS = {
                "earth_dark", "earth_light", "stone_dark", "stone", "stone_light", "stone_pale",
                "red_dark", "red", "pink", "white_warm", "cream", "yellow", "blue", "blue_light",
                "gold", "outline"],
+    # starter crops (carrot, strawberry, potato, cabbage, waxweed) + their harvest icons
+    "crops": ["lush_shadow", "lush_dark", "lush_mid", "lush_light", "lush_hi", "canopy_deep",
+              "meadow_dark", "meadow_mid", "meadow_light", "meadow_hi", "green_pale",
+              "soil_dark", "soil_wet", "brown_dark", "brown", "brown_mid", "brown_light", "tan",
+              "sand", "cream", "white_warm", "yellow", "yellow_pale", "gold", "gold_dark",
+              "orange", "rust", "ember_orange", "red_dark", "red", "crimson", "pink"],
     "pine": ["outline", "canopy_deep", "pine", "pine_light", "green_forest", "green_dark",
              "green", "brown_dark", "brown", "brown_mid", "red_dark", "rust"],
 }
