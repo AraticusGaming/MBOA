@@ -1,4 +1,4 @@
-"""MBOA master palette (32 base colors + 6 ember colors + 4 woodland colors, 42 total). All game art must use ONLY these colors
+"""MBOA master palette (32 base colors + 6 ember + 4 woodland + 10 tree + 5 cinderkin fur/vein colors, 57 total). All game art must use ONLY these colors
 (plus fully transparent pixels). Warm, slightly desaturated, cozy 16-bit look.
 
 Run directly to regenerate tools/art/palette.png (8-column grid of 16x16 swatches,
@@ -51,6 +51,24 @@ PALETTE = [
     ("loam_dark",    "#3f3427"),  # 39 forest floor shade, shadows under the canopy
     ("moss",         "#85963d"),  # 40 muted olive moss
     ("canopy_deep",  "#1a3126"),  # 41 deepest canopy shadow (gaps in the tree wall)
+    # --- woodland trees extension (seasonal tree sheets, appended; indices 0-41 never change) ---
+    ("rust",         "#a4532e"),  # 42 fall oak leaves (orange-brown mid tone)
+    ("gold_dark",    "#b07f24"),  # 43 fall birch leaves (golden shade)
+    ("pine",         "#2c5847"),  # 44 pine needles, blue-green mid tone
+    ("pine_light",   "#4a805c"),  # 45 pine needles, lit tone
+    ("snow",         "#eef3f4"),  # 46 snow, cool white
+    ("snow_shade",   "#b3c5d6"),  # 47 snow shadow, pale blue
+    # --- woodland trees detail extension (rework, appended; indices 0-47 never change) ---
+    ("bark_grey",       "#5f544d"),  # 48 maple bark, grey-brown mid
+    ("bark_grey_light", "#8a7d6f"),  # 49 maple bark, lit side
+    ("gold",            "#d9a23a"),  # 50 fall gold between gold_dark and yellow
+    ("crimson",         "#9e2b2e"),  # 51 fall maple deep red
+    # --- cinderkin reference portrait extension (appended; indices 0-51 never change) ---
+    ("fur_grey_dark",   "#5e5855"),  # 52 Cinderkin fur shadow
+    ("fur_grey",        "#8c8480"),  # 53 Cinderkin fur mid
+    ("fur_grey_light",  "#b8afa6"),  # 54 Cinderkin fur lit
+    ("fur_cream_shade", "#d9c7a3"),  # 55 ruff / muzzle shadow
+    ("ember_vein",      "#d4551f"),  # 56 ear/wing vein, between ember_deep and ember_orange
 ]
 
 def _rgb(h):

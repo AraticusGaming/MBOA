@@ -1,0 +1,18 @@
+{
+ "_doc": "A2 mid-leg fix (user: 'looks like it has a leg in the middle'). A2 had a vertical cream bar under the chest centre (x14-15, y25-28, straight below the nose) joining the left paw, reading as a third leg between the two front paws (x12-13, x17-18). Open a shadowed gap between the front legs, and grey the tail-tip base so the cream tip reads as tail, not a paw.",
+ "14,27": "fur_grey_dark",
+ "15,27": "fur_grey_dark",
+ "14,28": "outline",
+ "15,28": "outline",
+ "14,29": null,
+ "15,29": null,
+ "20,28": "fur_grey",
+ "20,29": "fur_grey_dark",
+ "_doc_v1d": "v1d: the tail tip was the 3rd leg. A2's tail rests on the ground right of the right paw and its light tip (x20-21, y27-29) reached the ground as a third light 'paw' (left paw x12-13, right paw x17-18, tail x20-21, so the right paw read as a middle leg). Tail bottom toned to grey, light tip moved to the top of the tail curl (x22-23, y25-26).",
+ "21,27": "fur_grey",
+ "21,28": "fur_grey",
+ "21,29": "fur_grey",
+ "22,25": "cream",
+ "22,26": "fur_grey_light",
+ "23,26": "fur_grey_light"
+}

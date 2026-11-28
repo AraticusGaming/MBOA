@@ -1,0 +1,3 @@
+{"_doc": "Cinderkin sheet v1, side (left) base: cell coords (x,y) on the 32x32 placed sprite. Eye + nose only.",
+ "8,19": "outline", "9,19": "outline", "8,20": "white_warm", "9,20": "outline", "8,21": "ember_amber", "9,21": "ember_amber",
+ "6,21": "pink"}

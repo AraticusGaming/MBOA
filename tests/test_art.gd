@@ -14,6 +14,28 @@ const WOODLAND_ART := {
 	"res://assets/sprites/trap_basic.png": Vector2i(64, 16),
 	"res://assets/sprites/item_bait.png": Vector2i(16, 16),
 }
+## Slice 3 Woodland creatures: Cinderkin-layout sheets (8x4 cells) + 64x64 portraits.
+const WOODLAND_CREATURES := ["moss_bun", "blue_jay", "bramble_cub"]
+## Creature size classes (ART_NOTES "Creature size classes"): species -> [cell px, min h, max h],
+## where h = visible height of the idle-down frame (ears/crest/tail included).
+## Tiny ~8-12 px body, Small ~16, Medium ~24-32, Large ~48+ (64x64 cells, everything else 32x32).
+const CREATURE_SIZES := {
+	"cinderkin": [32, 12, 20],
+	"moss_bun": [32, 14, 18],
+	"blue_jay": [32, 22, 30],
+	"bramble_cub": [64, 44, 56],
+}
+const BUILDING_ART := {
+	"res://assets/tilesets/pasture_tiles.png": Vector2i(128, 48),
+	"res://assets/sprites/habitat_woodland.png": Vector2i(64, 64),
+	"res://assets/sprites/habitat_woodland_ground.png": Vector2i(64, 64),
+	"res://assets/sprites/habitat_woodland_objects.png": Vector2i(64, 64),
+	"res://assets/sprites/barn_stages.png": Vector2i(400, 80),
+}
+## Woodland trees (ART_NOTES "Woodland trees"): 240x320, 48x80 cells,
+## columns = TreeData.Stage (seed..stump), rows = GameClock.Season.
+const TREE_SPECIES := ["oak", "pine", "birch", "maple"]
+const TREE_CELL := Vector2i(48, 80)
 
 
 func _run_tests() -> void:
@@ -25,6 +47,11 @@ func _run_tests() -> void:
 	_test_crop_frames()
 	_test_farm_tiles()
 	_test_woodland_art()
+	_test_woodland_creatures()
+	_test_creature_size_classes()
+	_test_cinderkin_actions()
+	_test_buildings()
+	_test_trees()
 	await _test_player_animation()
 
 
@@ -75,6 +102,235 @@ func _test_woodland_art() -> void:
 	var cfg := load("res://resources/assessment/woodland.tres") as AssessmentConfig
 	check(cfg != null and Rect2(0, 0, 640, 360).encloses(cfg.room_rect),
 		"room_rect fits inside the 640x360 background")
+
+
+func _alpha_binary(img: Image) -> bool:
+	for y in img.get_height():
+		for x in img.get_width():
+			var a := img.get_pixel(x, y).a8
+			if a != 0 and a != 255:
+				return false
+	return true
+
+
+func _img(path: String) -> Image:
+	var tex := load(path) as Texture2D
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	return img
+
+
+func _test_buildings() -> void:
+	for path in BUILDING_ART:
+		var img := _img(path)
+		check(img != null, "%s loads" % path)
+		if img == null:
+			continue
+		check_eq(Vector2i(img.get_size()), BUILDING_ART[path], "%s size" % path.get_file())
+		check(_alpha_binary(img), "%s alpha is only 0 or 255" % path.get_file())
+	var past := _img("res://assets/tilesets/pasture_tiles.png")
+	if past != null:
+		var empty := 0
+		for i in 23:  # 0-15 fence mask tiles, 16-19 gates, 20-22 props
+			if past.get_region(Rect2i((i % 8) * 16, (i / 8) * 16, 16, 16)).get_used_rect().size == Vector2i.ZERO:
+				empty += 1
+		check_eq(empty, 0, "pasture tiles 0-22 all drawn")
+		# Rails reach the tile edge exactly where the mask says (E bit -> x=15 opaque on rail row 3).
+		var edges_ok := true
+		for m in 16:
+			var t := past.get_region(Rect2i((m % 8) * 16, (m / 8) * 16, 16, 16))
+			edges_ok = edges_ok and (t.get_pixel(15, 3).a8 > 0) == bool(m & 2)
+			edges_ok = edges_ok and (t.get_pixel(0, 3).a8 > 0) == bool(m & 8)
+			edges_ok = edges_ok and (t.get_pixel(7, 15).a8 > 0) == bool(m & 4)
+		check(edges_ok, "pasture fence autotile edges follow the N=1,E=2,S=4,W=8 mask")
+	var ground := _img("res://assets/sprites/habitat_woodland_ground.png")
+	if ground != null:
+		check(ground.detect_alpha() == Image.ALPHA_NONE, "habitat ground layer is fully opaque")
+	var hab := _img("res://assets/sprites/habitat_woodland.png")
+	if hab != null:
+		# gate opening: bottom-centre x 24-39 on the last row is ground, not fence
+		check(hab.get_pixel(31, 63) == ground.get_pixel(31, 63), "habitat gate opening is clear")
+	var barn := _img("res://assets/sprites/barn_stages.png")
+	if barn != null:
+		var grounded := true
+		for i in 5:  # frame = barn_upgrades (0-4); bottom-centre anchor (40, 80)
+			var r := barn.get_region(Rect2i(i * 80, 0, 80, 80)).get_used_rect()
+			grounded = grounded and r.size != Vector2i.ZERO and r.end.y == 80
+			grounded = grounded and barn.get_pixel(i * 80 + 40, 79).a8 == 255  # door sill
+		check(grounded, "barn: 5 stages drawn, standing on the bottom row with the door at x=40")
+
+
+func _palette_colors() -> Dictionary:
+	# Swatch is 8 columns of 16x16 cells; sample each cell's centre.
+	var sw := Image.load_from_file(ProjectSettings.globalize_path("res://tools/art/palette.png"))
+	var cols := {}
+	if sw == null:
+		return cols
+	for y in range(8, sw.get_height(), 16):
+		for x in range(8, sw.get_width(), 16):
+			var p := sw.get_pixel(x, y)
+			if p.a8 == 255:
+				cols[p.to_html(false)] = true
+	return cols
+
+
+func _test_trees() -> void:
+	check_eq(TreeData.Stage.size(), 5, "5 tree sheet columns = TreeData.Stage (seed..stump)")
+	check_eq(GameClock.Season.size(), 4, "4 tree sheet rows = GameClock.Season")
+	var pal := _palette_colors()
+	check(pal.size() >= 48, "palette swatch has the 48 colors")
+	for sp in TREE_SPECIES:
+		var path := "res://assets/sprites/tree_%s.png" % sp
+		var img := _img(path)
+		check(img != null, "%s loads" % path)
+		if img == null:
+			continue
+		check_eq(Vector2i(img.get_size()), Vector2i(240, 320), "tree_%s.png size (5x4 cells of 48x80)" % sp)
+		var alpha_ok := true
+		var pal_ok := true
+		for y in img.get_height():
+			for x in img.get_width():
+				var p := img.get_pixel(x, y)
+				if p.a8 != 0 and p.a8 != 255:
+					alpha_ok = false
+				elif p.a8 == 255 and not pal.has(p.to_html(false)):
+					pal_ok = false
+		check(alpha_ok, "tree_%s alpha is only 0 or 255" % sp)
+		check(pal_ok, "tree_%s uses palette colors only" % sp)
+		# Every cell is drawn, stands on its bottom row (anchor bottom-centre (24, 80)),
+		# and its base row sits inside the trunk tile column x 16-31.
+		var grounded := true
+		var base_ok := true
+		for row in 4:
+			for col in 5:
+				var cell := Rect2i(col * TREE_CELL.x, row * TREE_CELL.y, TREE_CELL.x, TREE_CELL.y)
+				var used := img.get_region(cell).get_used_rect()
+				grounded = grounded and used.size != Vector2i.ZERO and used.end.y == TREE_CELL.y
+				for x in TREE_CELL.x:
+					var on := img.get_pixel(cell.position.x + x, cell.end.y - 1).a8 > 0
+					if on and (x < 16 or x > 31):
+						base_ok = false
+		check(grounded, "tree_%s: all 20 cells drawn and touch y = 79" % sp)
+		check(base_ok, "tree_%s: base row stays inside the trunk tile (x 16-31)" % sp)
+		# Grown trees are full size: canopy reaches near the cell top in every season.
+		var tall := true
+		for row in 4:
+			var used := img.get_region(Rect2i(3 * TREE_CELL.x, row * TREE_CELL.y, TREE_CELL.x, TREE_CELL.y)).get_used_rect()
+			tall = tall and used.position.y <= 12 and used.size.x >= 32
+		check(tall, "tree_%s: grown frames fill the 48x80 cell" % sp)
+
+
+func _test_woodland_creatures() -> void:
+	for n in WOODLAND_CREATURES:
+		var cell: int = CREATURE_SIZES[n][0]
+		var sheet := load("res://assets/sprites/%s.png" % n) as Texture2D
+		var portrait := load("res://assets/portraits/%s_portrait.png" % n) as Texture2D
+		check(sheet != null and portrait != null, "%s sheet + portrait load" % n)
+		if sheet == null or portrait == null:
+			continue
+		check_eq(Vector2i(sheet.get_size()), Vector2i(cell * 8, cell * 4),
+			"%s.png size (8x4 frames of %dx%d)" % [n, cell, cell])
+		check_eq(Vector2i(portrait.get_size()), Vector2i(64, 64), "%s_portrait.png size" % n)
+		var img := sheet.get_image()
+		if img.is_compressed():
+			img.decompress()
+		var pimg := portrait.get_image()
+		if pimg.is_compressed():
+			pimg.decompress()
+		check(_alpha_binary(img) and _alpha_binary(pimg), "%s alpha is only 0 or 255" % n)
+		check(pimg.detect_alpha() != Image.ALPHA_NONE, "%s portrait background is transparent" % n)
+		_check_creature_sheet(n, img, cell)
+
+
+## Shared sheet checks: 32 drawn frames, right row mirrors left, idle frames grounded.
+func _check_creature_sheet(n: String, img: Image, cell: int) -> void:
+	var empty := 0
+	for i in 32:
+		var r := img.get_region(Rect2i((i % 8) * cell, (i / 8) * cell, cell, cell))
+		if r.get_used_rect().size == Vector2i.ZERO:
+			empty += 1
+	check_eq(empty, 0, "%s: all 32 frames drawn" % n)
+	# Row 2 (right) is the mirror of row 1 (left).
+	var w := cell * 8
+	var left := img.get_region(Rect2i(0, cell, w, cell))
+	var right := img.get_region(Rect2i(0, cell * 2, w, cell))
+	left.flip_x()  # frame i of the flipped row is frame 7 - i, so compare frame-wise
+	var mirrored := true
+	for y in cell:
+		for x in w:
+			var src := left.get_pixel((7 - x / cell) * cell + x % cell, y)
+			var dst := right.get_pixel(x, y)
+			# fix_alpha_border changes RGB under transparent pixels; compare visible ones
+			if src.a8 != dst.a8 or (src.a8 > 0 and src != dst):
+				mirrored = false
+	check(mirrored, "%s: right row mirrors left" % n)
+	# Idle frames stand on the bottom row (pivot bottom-center (cell/2, cell)).
+	var grounded := true
+	for row in 4:
+		var f := img.get_region(Rect2i(0, row * cell, cell, cell)).get_used_rect()
+		if f.end.y != cell:
+			grounded = false
+	check(grounded, "%s: idle frames touch y = %d" % [n, cell - 1])
+
+
+func _test_creature_size_classes() -> void:
+	for n in CREATURE_SIZES:
+		var spec: Array = CREATURE_SIZES[n]
+		var cell: int = spec[0]
+		var sheet := load("res://assets/sprites/%s.png" % n) as Texture2D
+		check(sheet != null, "%s sheet loads" % n)
+		if sheet == null:
+			continue
+		check_eq(Vector2i(sheet.get_size()), Vector2i(cell * 8, cell * 4), "%s: %dx%d cells" % [n, cell, cell])
+		var img := sheet.get_image()
+		if img.is_compressed():
+			img.decompress()
+		var h := img.get_region(Rect2i(0, 0, cell, cell)).get_used_rect().size.y
+		check(h >= spec[1] and h <= spec[2], "%s: idle-down height %d px within %d-%d" % [n, h, spec[1], spec[2]])
+	# The classes stay ordered: Tiny < Small < Medium < Large.
+	var hs := []
+	for n in ["cinderkin", "moss_bun", "blue_jay", "bramble_cub"]:
+		var t := load("res://assets/sprites/%s.png" % n) as Texture2D
+		var c: int = CREATURE_SIZES[n][0]
+		var im := t.get_image()
+		if im.is_compressed():
+			im.decompress()
+		hs.append(im.get_region(Rect2i(0, 0, c, c)).get_used_rect().size.y)
+	check(hs[0] <= hs[1] + 4 and hs[1] < hs[2] and hs[2] < hs[3], "size classes ordered tiny<small<medium<large")
+
+
+## Cinderkin action sheet (ART_NOTES "cinderkin_actions.png"): 8x4 cells of 32x32, every frame drawn,
+## binary alpha, defense flare bigger than the calm puff; plus the defense portrait.
+func _test_cinderkin_actions() -> void:
+	var t := load("res://assets/sprites/cinderkin_actions.png") as Texture2D
+	check(t != null, "cinderkin_actions sheet loads")
+	if t == null:
+		return
+	check_eq(Vector2i(t.get_size()), Vector2i(256, 128), "cinderkin_actions: 8x4 cells of 32x32")
+	var img := t.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var empty := 0
+	var soft := 0
+	for i in 32:
+		var r := img.get_region(Rect2i((i % 8) * 32, (i / 8) * 32, 32, 32))
+		if r.get_used_rect().size == Vector2i.ZERO:
+			empty += 1
+	for y in 128:
+		for x in 256:
+			var a := img.get_pixel(x, y).a8
+			if a != 0 and a != 255:
+				soft += 1
+	check_eq(empty, 0, "cinderkin_actions: all 32 frames drawn")
+	check_eq(soft, 0, "cinderkin_actions: alpha is 0/255 only")
+	var calm := img.get_region(Rect2i(0, 0, 32, 32)).get_used_rect().size
+	var flare := img.get_region(Rect2i(192, 0, 32, 32)).get_used_rect().size
+	check(flare.x > calm.x and flare.y > calm.y, "cinderkin defense flare (frame 6) is bigger than the puff (frame 0)")
+	var pd := load("res://assets/portraits/cinderkin_portrait_defense.png") as Texture2D
+	check(pd != null and Vector2i(pd.get_size()) == Vector2i(64, 64), "cinderkin defense portrait 64x64")
 
 
 func _test_player_frames() -> void:
