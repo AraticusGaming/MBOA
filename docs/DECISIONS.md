@@ -21,3 +21,14 @@ where it differs from the GDD. Dated entries, newest last.
 - **Refills.** Eating refills depending on the food eaten (food values to come); the hot spring refills at a steady rate.
 - **Player health.** The player may not need HP at all; stamina is the main bar. Health bar is on hold pending a decision.
 - **Pass-out.** 10% of money plus a 1-3% reputation hit.
+
+## 2026-11-27 (creature art)
+Full spec in `docs/CREATURE_SPEC.md`.
+- **Extra overworld animations:** yes (sleep, eat, happy, hurt).
+- **Battle art:** a separate, much more detailed animated sprite; small creatures must still look small next to bigger ones.
+- **Ages:** babies get a smaller sprite; elders look worn and old.
+- **Ranks** influence a monster's colouring.
+- **Male and female** look different enough to tell apart easily.
+- **Eggs:** species-specific eggs are welcome if they stay cheap to make.
+- **Colours:** up to 16 per creature, shades of its own primary colours, with black and white always included (e.g. Rockback: greens, gold, greys and browns).
+
