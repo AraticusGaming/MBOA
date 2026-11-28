@@ -53,6 +53,12 @@ Test creature: the Cinderkin (`docs/creatures/cinderkin.md`). Slice simplificati
 - [ ] Battles (1 to 2 creatures, turn-based), tournaments (story-gating), world map, portals, taming by food, battle, and trap
 - [ ] Opening and character creation, village, villagers (`docs/VILLAGERS.md`), reputation, economy, climate and recovery timers, options, mobile
 
+## Biomes in the game (branch feature/forest-biome)
+- [x] `BiomeMap` paints any biome built with ART's season-sheet layout (`docs/art/FOREST_BIOME.md`): packed-earth ground period, 47-tile grass blob with A-D edge variants, shade overlay, macro corners, trees and scattered props (y-sorted with the player, solid trunks/rocks), multiply tree shadows (`resources/shaders/multiply_mask.gdshader`), season swap from the clock (Cody)
+- [x] Woodland Assessment room uses the forest biome (`resources/biomes/woodland_forest.tres`: hand-drawn grass/path map, placed trees, seeded props) (Cody)
+- [ ] Grasslands biome (ART in progress; a new layout `.tres` with `art = "grasslands"` should be all the code it needs)
+- [ ] Creature sprites for moss_bun, blue_jay, bramble_cub in the room (still coloured boxes); exit stone art
+
 ## Conventions
 - Data in `resources/` as `.tres`; logic in `scripts/`; undecided numbers live in config resources, never hard-coded.
 - Pixel-perfect rendering: nearest filtering, integer scaling.

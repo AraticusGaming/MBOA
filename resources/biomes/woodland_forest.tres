@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BiomeLayout" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/biome_layout.gd" id="1_layout"]
+
+[resource]
+script = ExtResource("1_layout")
+rows = PackedStringArray("ssssssggggggggsssssssggggggggsssssssgggg", "sssssssssggggsssssssssgggggsssssssssssgg", "ggsssssggggggggssssggggggggggggsssssgggg", "gggggggggggggggg..gggggggggggggggggggggg", "ggggggggggggggg...gggggggggggggggggggggg", "ggggggggggggggg....ggggggggggggggggggggg", "ggggggggggggggggg...gggggggggg...ggggggg", "gggggggggggggggggg....gggggg.....ggggggg", "gggg...ggggggggggggg...........ggggggggg", "ggg.....ggggggggggggggg.....gggggggggggg", "ggg......ggggggggggggggg...ggggggggggggg", "gggg......ggggggggggggggg...gggggggggggg", "gggggg....gggggggggggggggg...ggggggggggg", "ggggggg...gggggggggggggggg....gggggggggg", "gggggggg...gggggggggggggg...gg...ggggggg", "ggggggggg...gggggggggg.....gggg...gggggg", "gggggggggg...ggggggg.....ggggggg...ggggg", "ggggggggggg.....gg.....gggggggggg...gggg", "gggg..........gg....ggggggggggggggg..ggg", "ggg...ggggggggg...gggggggggggggggggggggg", "gg...ggggggggggg...ggggggggggggggggggggg", "gg..ggggggggggggg...gggggggggggggggggggg", "gggggggggggggggggggggggggggggggggggggggg")
+trees = Array[Dictionary]([{"kind": "tree_round", "pos": Vector2(40, 62)}, {"kind": "tree_pine", "pos": Vector2(112, 58)}, {"kind": "tree_round", "pos": Vector2(184, 60)}, {"kind": "tree_pine", "pos": Vector2(250, 56)}, {"kind": "tree_round", "pos": Vector2(330, 62)}, {"kind": "tree_pine", "pos": Vector2(404, 58)}, {"kind": "tree_round", "pos": Vector2(470, 60)}, {"kind": "tree_pine", "pos": Vector2(546, 56)}, {"kind": "tree_round", "pos": Vector2(612, 64)}, {"kind": "tree_pine", "pos": Vector2(14, 150)}, {"kind": "tree_round", "pos": Vector2(10, 238)}, {"kind": "tree_pine", "pos": Vector2(628, 170)}, {"kind": "tree_round", "pos": Vector2(630, 268)}, {"kind": "tree_round", "pos": Vector2(232, 168)}, {"kind": "tree_pine", "pos": Vector2(500, 300)}, {"kind": "tree_round", "pos": Vector2(120, 250)}, {"kind": "tree_pine", "pos": Vector2(560, 200)}, {"kind": "tree_pine", "pos": Vector2(600, 352)}, {"kind": "tree_round", "pos": Vector2(96, 356)}])
+scatter = {"bush": 3, "bush_berry": 2, "bush_flower": 2, "rock_large": 1, "rock_small": 2, "stump": 1, "log": 1, "mushrooms": 3, "fern": 4, "flowers_pink": 3, "flowers_blue": 2, "tall_grass": 5, "tall_grass_seed": 3}
+keep_clear = Array[Rect2]([Rect2(280, 260, 80, 70), Rect2(16, 290, 72, 50), Rect2(0, 0, 640, 40)])
+scatter_seed = 7
+prop_spacing = 22.0
