@@ -65,6 +65,9 @@ one pixel scale. Colored (plum-brown / dark green / dark red) outlines, never pu
   sheet `cinderkin_actions.png` and the Wet Waxweed icon, and re-writes cinderkin.png (identical
   output; optional `--preview DIR`). The Cinderkin drawing code lives in `tools/art/cinderkin_draw.py`
   (calm + action frames); `gen_creature_sizes.py` calls it for the Tiny sheet.
+  **Superseded for the two Cinderkin sheets:** both scripts would overwrite `cinderkin.png` /
+  `cinderkin_actions.png` with the old v4 code-drawn art. After running either, re-run
+  `python3 tools/art/build_cinderkin_sheet.py` (writes both v1d sheets, feet on y = 31).
 - `python3 tools/art/gen_slice3_woodland.py` writes the Woodland tileset, the composed room
   background, the trap sheet and the bait icon (optional `--preview DIR`; `preview_slice3.py`
   renders a tiling test and a mock room with traps, bait, player and Cinderkin).
@@ -169,41 +172,46 @@ Tiles 0-7 and 13-18 are fully opaque ground tiles; 8-12 and 24-55 belong on a la
 Transparent background; draw on a layer above tilled/watered soil (tiles 4/5).
 
 ## assets/sprites/cinderkin.png (256x128, 32x32 frames, 8 columns x 4 rows) - Tiny class
-Cinderkin (Critter + Fire), **v4 calm design** (lore: a sugar-glider/hedgehog hybrid; fire is only a
-defense, see `docs/creatures/cinderkin.md`). **No fire on this sheet.** Soft warm grey-brown fur
-(3 tones), cream face and belly, huge amber eyes with white highlights, rosy cheeks and whisker
-dots, big pointed glider ears with pinkish-orange insides, a dark sugar-glider dorsal stripe,
-gliding membrane folded along the flanks (tan with a darker edge), a fluffy tail, and the hidden
-spines as a few waxy pale-green / amber / pale-yellow glints along the back. Tiny class: head +
-body about 12x10 px; ears and tail extend (idle-down height 20 px).
-- Same layout as `player_base.png`. Rows (direction): 0 = down, 1 = left, 2 = right
-  (mirror of left), 3 = up.
-- Columns: 0-3 = idle = foraging (0 look, 1 sniff/nose twitch + tail sway, 2 head bob to the
-  ground, 3 ear flick + blink), 4-7 = walk/scurry (alternating feet, 1px bounce).
+Cinderkin (Critter + Fire), **v1d pipeline sheet** (user-approved 2026-11-28; replaces the v4
+code-drawn sheet). Built by `python3 tools/art/build_cinderkin_sheet.py` from the approved A2
+sprite (`cinderkin_overworld.png`) plus pipeline generations of the other poses; details, fix
+lists and frame recipes in `docs/art/cinderkin_sheet_v1.md`. Grey kit, cream muzzle/chest, huge
+amber eyes, big orange veined ears, small orange glider membranes, grey tail with a light tip.
+**No fire on this sheet** (fire is only a defense, see `docs/creatures/cinderkin.md`). Idle-down
+height 18 px.
+- Same layout as `player_base.png`, unchanged from v4. Rows (direction): 0 = down, 1 = left,
+  2 = right (pixel mirror of left), 3 = up.
+- Columns: 0-3 = idle (0 look, 1 inhale, 2 ear flick, 3 blink + tail sway; the up row has a
+  tail sway instead of the blink), 4-7 = walk (contact, passing, contact, passing: side view is a
+  diagonal-pair trot with legs reaching 1-2 px fore/aft; front/back views alternate the stepping
+  paw with a 1 px body sway; passing frames bob the body 1 px up).
 - Frame index = row * 8 + col: idle down 0-3, walk down 4-7, idle left 8-11, walk left
   12-15, idle right 16-19, walk right 20-23, idle up 24-27, walk up 28-31.
 - Suggested speeds: idle 6 fps, walk 8 fps, both looping.
 - Feet sit on the bottom pixel row (y = 31). Origin/pivot at bottom-center (16, 32), i.e.
   AnimatedSprite2D offset (0, -16) with the node at the creature's feet. `cinderkin_frames.tres`
-  is unchanged (same 32x32 frames and indices).
+  is unchanged (same 32x32 frames and indices). Note: the single-sprite file
+  `cinderkin_overworld.png` (A2) keeps the pipeline's 1 px foot margin (feet on y = 30); the
+  sheets are the same art dropped 1 px. If A2 is ever used as a Sprite2D, use offset (0, -15).
 
 ## assets/sprites/cinderkin_actions.png (256x128, 32x32 frames, 8 columns x 4 rows)
-Cinderkin action/state frames. Same cell size, pivot (16, 32) and offset (0, -16) as
-cinderkin.png; feet on y = 31 except mid-jump/glide frames. Palette: ember 32-37 for flames,
-cream/yellow_pale/green_pale for the waxy spines and oil, stone_pale for smoke. **Only one facing
-is drawn per action; the other horizontal facing is runtime `flip_h`** (e.g. burn/calm right =
-row 1 with flip_h; glide right = row 2 cols 4-7 with flip_h). Not wired into
+Cinderkin action/state frames, **v1d pipeline sheet** (same builder). Same cell size, pivot
+(16, 32) and offset (0, -16) as cinderkin.png; feet on y = 31 except mid-hop/glide frames
+(glide frames 22-23 lowest pixel y = 30, startled hop frames 29-30 at y = 29/30). Palette:
+cinderkin ramp + ember_yellow/ember_cream for flames and oil, fur_grey_light for smoke,
+green_forest/green/green_grass for the Waxweed. **Only one facing is drawn per action; the other
+horizontal facing is runtime `flip_h`.** Layout and indices unchanged from v4. Not wired into
 `cinderkin_frames.tres` yet (Cody: add animations from this table).
 
 | Row | Cols | Index | Animation | Facing | Frames | fps | Loop |
 |-----|------|-------|-----------|--------|--------|-----|------|
-| 0 | 0-7 | 0-7 | `defense`: 0 alarmed puff, 1 spines extend, 2 oil spray, 3 spark, 4 ignite, 5 flare, 6-7 burn loop | down | 8 | 10 | play 0-7 once, then loop 6-7 (`defense_loop` = 6-7) |
-| 1 | 0-3 | 8-11 | `burn` (spines aflame) | left (right = flip_h) | 4 | 10 | yes |
-| 1 | 4-7 | 12-15 | `calm_down`: flames out, smoke, spines retract, settle | left (right = flip_h) | 4 | 8 | no |
-| 2 | 0-3 | 16-19 | `climb` (tree trunk, from behind) | up | 4 | 8 | yes |
-| 2 | 4-7 | 20-23 | `glide` (membranes spread, kite shape) | down (left/right reuse it, flip_h free) | 4 | 8 | yes |
-| 3 | 0-3 | 24-27 | `eat` Wet Waxweed (clump shrinks, happy eyes) | down | 4 | 6 | yes |
-| 3 | 4-7 | 28-31 | `startled` (wide eyes, hop) | down | 4 | 10 | no |
+| 0 | 0-7 | 0-7 | `defense`: 0 alarmed (ears up), 1 spines out (cold), 2 oil spray, 3 spark, 4 ignite, 5 flare, 6-7 burn loop | down / 3/4-left from frame 1 | 8 | 10 | play 0-7 once, then loop 6-7 (`defense_loop` = 6-7) |
+| 1 | 0-3 | 8-11 | `burn` (spines aflame, flame flicker) | 3/4 left (right = flip_h) | 4 | 10 | yes |
+| 1 | 4-7 | 12-15 | `calm_down`: flames die, smoke, smoke, settle (calm blink) | 3/4 left, last frame down | 4 | 8 | no |
+| 2 | 0-3 | 16-19 | `climb` (tree trunk, from behind, diagonal paw pairs) | up | 4 | 8 | yes |
+| 2 | 4-7 | 20-23 | `glide` (membranes spread, beat + float) | down (left/right reuse it, flip_h free) | 4 | 8 | yes |
+| 3 | 0-3 | 24-27 | `eat` Wet Waxweed (happy closed eyes, chew bob) | down | 4 | 6 | yes |
+| 3 | 4-7 | 28-31 | `startled` (ears up, hop 2 px, 1 px, land) | down | 4 | 10 | no |
 
 ## assets/portraits/cinderkin_portrait.png and cinderkin_portrait_defense.png (64x64 each)
 Bust/face view, transparent background; frame it with the dialogue/UI box like the NPC portraits.
@@ -590,7 +598,7 @@ redrawn at its size, and all classes share the same 1x pixel scale as tiles and 
 | Medium | ~24-32 px (farmer height; birds sit at the low end) | 1.5-2 tiles | 32x32 | 256x128 | (16, 32) | (0, -16) | blue_jay |
 | Large | ~48 px+ | 2-3 tiles | 64x64 | 512x256 | (32, 64) | (0, -32) | bramble_cub |
 
-- Measured idle-down heights (visible pixels, extras included): cinderkin 20, moss_bun 16,
+- Measured idle-down heights (visible pixels, extras included): cinderkin 18 (v1d), moss_bun 16,
   blue_jay 26, bramble_cub 50. The player frame is 16x32 with a 27 px tall farmer.
 - Godot: `centered = true`, node at the creature's feet; 32-cell offset (0, -16), 64-cell
   offset (0, -32). For SpriteFrames, build Large sheets with a 64x64 frame size
