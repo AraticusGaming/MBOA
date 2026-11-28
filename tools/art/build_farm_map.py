@@ -28,6 +28,7 @@ import grounding as gd  # noqa: E402
 import build_forest_v3 as v3  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+from palette import IDX, RGB  # noqa: E402
 SEASONS = ("spring", "summer", "fall", "winter")
 SPECIES = ("oak", "maple", "birch", "pine")
 CELL = (48, 80)
@@ -130,6 +131,71 @@ PROPS = [
 ]
 
 
+
+# ------------------------------------------------------------------ farm dirt (calmer, flippable 4x4 blocks)
+# The grassland/forest packed-earth field is a 4x4 period whose tan blotches and
+# dark spots tile as an obvious grid across the crop field and roads. Farm dirt
+# is that same field, contrast-reduced onto closer palette colours, with wrap
+# edges cleared to the body colour so each 4x4 block can be flipped independently
+# without a seam. No new drawing: only remaps and flips of existing tiles.
+
+DIRT_BODY = {
+    "spring": "earth", "summer": "earth", "fall": "earth", "winter": "brown_mid",
+}
+# High-contrast blotch colours -> closer palette neighbours. Leaf speckles (fall)
+# and snow (winter) are left alone.
+DIRT_CALM = {
+    "spring": {"earth_light": "brown_light", "earth_dark": "brown_mid", "tan": "brown_light"},
+    "summer": {"earth_light": "brown_light", "earth_dark": "brown_mid", "tan": "brown_light"},
+    "fall":   {"earth_light": "brown_light", "earth_dark": "brown_mid", "tan": "brown_light"},
+    "winter": {"brown": "brown_mid"},
+}
+
+
+def _dirt_field(season):
+    """64x64 calmed dirt, wrap edges set to the body colour so blocks flip cleanly."""
+    sheet = np.array(Image.open(ROOT / f"assets/tilesets/grassland_biome_{season}.png").convert("RGBA"))
+    period = gm.GJ["dirt"]["tiles"]
+    T, field = 16, np.zeros((64, 64, 4), np.uint8)
+    for y in range(4):
+        for x in range(4):
+            c, r = period[y][x]
+            field[y * T:(y + 1) * T, x * T:(x + 1) * T] = sheet[r * T:r * T + T, c * T:c * T + T]
+    body = RGB[IDX[DIRT_BODY[season]]]
+    calm = {tuple(RGB[IDX[a]]): RGB[IDX[b]] for a, b in DIRT_CALM[season].items()}
+    rgb = field[..., :3].copy()
+    for src, dst in calm.items():
+        rgb[(rgb[..., 0] == src[0]) & (rgb[..., 1] == src[1]) & (rgb[..., 2] == src[2])] = dst
+    rgb[0, :], rgb[-1, :], rgb[:, 0], rgb[:, -1] = body, body, body, body
+    field[..., :3] = rgb
+    return field
+
+
+def dirt_atlases():
+    """Write farm_dirt_{season}.png: 4 variants (id, flip-x, flip-y, flip-xy) of the 4x4 field."""
+    tdir = ROOT / "assets/tilesets"
+    for season in SEASONS:
+        field = _dirt_field(season)
+        variants = (field, field[:, ::-1], field[::-1], field[::-1, ::-1])
+        sheet = Image.new("RGBA", (64 * 4, 64))
+        for i, v in enumerate(variants):
+            sheet.paste(Image.fromarray(v), (i * 64, 0))
+        sheet.save(tdir / f"farm_dirt_{season}.png")
+
+
+def dirt_cell(x, y):
+    """Atlas [col, row] in farm_dirt_*.png (16 cols x 4 rows) for map cell (x, y).
+    Each 4x4 block picks a deterministic flip (0..3)."""
+    bx, by = x // 4, y // 4
+    v = int(gm._h(bx, by, 17) * 4) % 4
+    lx, ly = x % 4, y % 4
+    if v & 1:
+        lx = 3 - lx
+    if v & 2:
+        ly = 3 - ly
+    return [v * 4 + lx, ly]
+
+
 def bake(rows, prefabs):
     """same tile choice as grassland_map.render, recorded as atlas coords per layer."""
     L = gm.parse(rows)
@@ -145,8 +211,7 @@ def bake(rows, prefabs):
     d = gm.GJ["dirt"]
     for y in range(H):
         for x in range(W):
-            t = d["tiles"][y % d["period"][1]][x % d["period"][0]]
-            layers["ground"].append([x, y, *t])
+            layers["ground"].append([x, y, *dirt_cell(x, y)])
             if ring[y, x]:
                 n = ["grass_a", "grass_a", "grass_a", "grass_b", "grass_c"][int(gm._h(x, y, 9) * 5) % 5]
                 layers["forest"].append([x, y, *gm.FJ["full"][n]])
@@ -181,7 +246,7 @@ def bake(rows, prefabs):
 
 def write_farm():
     layers, ring = bake(FARM, PREFABS)
-    order = [("ground", "grassland"), ("forest", "forest"), ("meadow", "grassland"),
+    order = [("ground", "dirt"), ("forest", "forest"), ("meadow", "grassland"),
              ("blend", "grassland"), ("tall", "grassland"), ("pond", "grassland")]
     out = {
         "note": "Baked by tools/art/build_farm_map.py from its ASCII FARM map; painted by "
@@ -189,7 +254,8 @@ def write_farm():
         "size": [len(FARM[0]), len(FARM)],
         "tile": 16,
         "atlases": {"grassland": "res://assets/tilesets/grassland_biome_{season}.png",
-                    "forest": "res://assets/tilesets/forest_biome_{season}.png"},
+                    "forest": "res://assets/tilesets/forest_biome_{season}.png",
+                    "dirt": "res://assets/tilesets/farm_dirt_{season}.png"},
         "layers": [{"name": n, "atlas": a, "cells": layers[n]} for n, a in order],
         "rows": FARM,
         "prefabs": [list(p) for p in PREFABS],
@@ -207,9 +273,15 @@ def preview(dirn, season="summer"):
     data = json.loads((ROOT / "assets/maps/farm_ground.json").read_text())
     W, H = data["size"]
     img = Image.new("RGBA", (W * 16, H * 16))
+    dirt = Image.open(ROOT / f"assets/tilesets/farm_dirt_{season}.png").convert("RGBA")
+    def tile(atlas, cr):
+        c, r = cr
+        if atlas == "dirt":
+            return dirt.crop((c * 16, r * 16, c * 16 + 16, r * 16 + 16))
+        return S.tile((c, r), forest=atlas == "forest")
     for lay in data["layers"]:
         for x, y, c, r in lay["cells"]:
-            img.alpha_composite(S.tile((c, r), forest=lay["atlas"] == "forest"), (x * 16, y * 16))
+            img.alpha_composite(tile(lay["atlas"], (c, r)), (x * 16, y * 16))
     wt = Image.open(ROOT / f"assets/sprites/woodland_trees_{season}.png").convert("RGBA")
     meta = json.loads((ROOT / "assets/sprites/woodland_sprites.json").read_text())
     items = []
@@ -233,6 +305,7 @@ def preview(dirn, season="summer"):
 
 if __name__ == "__main__":
     woodland_sheets()
+    dirt_atlases()
     write_farm()
     if "--preview" in sys.argv:
         d = sys.argv[sys.argv.index("--preview") + 1]

@@ -113,6 +113,9 @@ with the Clock's season.
   gates; barn, nursery, bed, Assessment door, pens, spawn. Untilled plots now draw nothing
   (`farm_tile_mapping_grassland.tres`, `draw_empty = false`) so the grassland dirt shows; tilled /
   watered soil still uses `farm_tiles.png`.
+* Ground dirt is a derived atlas (`assets/tilesets/farm_dirt_{season}.png`): the same packed-earth
+  field, contrast-reduced (tan/dark blotches pulled toward the body colour) and placed as
+  independently flipped 4x4 blocks so the 64px period does not grid across the field and roads.
 * Roads are 2 cells wide where they fit and are painted by the map. `Farm/Decor` keeps its original
   path data (it still cuts the fence gaps) with `draw_paths = false`.
 * Border: forest grass with the blend ring on every edge, tree clusters on it.
