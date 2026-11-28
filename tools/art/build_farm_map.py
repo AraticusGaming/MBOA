@@ -9,11 +9,11 @@
    (grassland_map.py: meadow over dirt, forest ring + blend set, tall grass, pond, slope +
    macro patterns, prefabs) and BAKED to assets/maps/farm_ground.json:
    per layer a list of [x, y, col, row] atlas cells (atlas "grassland" or "forest"),
-   plus tree / prop placements and water collision rects. scripts/world/baked_biome_map.gd
+   plus water collision rects (trees + props are random at runtime: farm_scatter.gd). scripts/world/baked_biome_map.gd
    paints it in Godot and swaps season textures.
 
 Run: python3 tools/art/build_farm_map.py [--preview DIR]
-Edit FARM rows / PREFABS / TREES / PROPS to change the farm; re-run, commit the json.
+Edit FARM rows / PREFABS / WATER to change the farm (trees + props are random at runtime, see farm_scatter.gd); re-run, commit the json.
 """
 import json
 import sys
@@ -104,35 +104,9 @@ PREFABS = [("pond_bean", 7, 16), ("tall_patch_l", 6, 2), ("tall_patch_s", 33, 2)
            ("tall_patch_s", 16, 18)]
 # water collision (px rects inside the pond prefab, inset from the shore)
 WATER = [[7 * 16 + 14, 16 * 16 + 10, 5 * 16 - 26, 4 * 16 - 22]]
-# trees: (species, cx, by) px, bottom-center = trunk base
-TREES = [
-    # north tree line (canopies run off the top edge), clusters with gaps
-    ("pine", 10, 22), ("oak", 38, 30), ("pine", 64, 18), ("birch", 92, 26),
-    ("maple", 200, 28), ("oak", 228, 20), ("pine", 254, 30),
-    ("birch", 366, 22),
-    ("oak", 488, 26), ("maple", 516, 18), ("pine", 548, 24),
-    ("birch", 600, 20), ("pine", 628, 28),
-    # west edge
-    ("oak", 10, 82), ("pine", 14, 168), ("birch", 22, 186), ("maple", 8, 252),
-    ("oak", 14, 330), ("pine", 44, 348),
-    # east edge
-    ("maple", 632, 120), ("pine", 636, 196), ("oak", 630, 340),
-    # south tree line
-    ("birch", 74, 366), ("maple", 196, 360), ("oak", 228, 370), ("pine", 258, 362),
-    ("oak", 360, 372), ("birch", 484, 362), ("pine", 512, 370), ("maple", 548, 360),
-    ("oak", 590, 368),
-    # yard trees: by the pond, near the field's west side, near the nursery
-    ("birch", 54, 306), ("maple", 186, 120), ("oak", 484, 86),
-]
-# small grassland props (no soft shadow, no collision): (kind, cx, by)
-PROPS = [
-    ("wildflowers_daisy", 50, 120), ("wildflowers_blue", 152, 92), ("wildflowers_gold", 70, 232),
-    ("stones", 132, 172), ("wildflowers_pink", 232, 312), ("wildflowers_daisy", 360, 140),
-    ("stones", 420, 92), ("wildflowers_gold", 590, 70), ("wildflowers_blue", 312, 314),
-    ("wildflowers_pink", 600, 232), ("shrub", 168, 340), ("stones", 432, 330),
-    ("wildflowers_daisy", 260, 104),
-]
-
+# Trees and props are NOT baked: scripts/world/farm_scatter.gd generates them from a seed
+# when a new farm is created (the json keeps empty "trees"/"props" lists for hand-placed
+# fixed scenery). The python preview below therefore shows the ground only.
 
 
 # ------------------------------------------------------------------ farm dirt (calm tiles + interior pebbles)
@@ -344,15 +318,15 @@ def write_farm():
         "rows": FARM,
         "prefabs": [list(p) for p in PREFABS],
         "water": WATER,
-        "trees": [{"kind": f"tree_{s}", "pos": [x, y]} for s, x, y in TREES],
-        "props": [{"kind": k, "pos": [x, y]} for k, x, y in PROPS],
+        "trees": [],
+        "props": [],
     }
     (ROOT / "assets/maps/farm_ground.json").write_text(json.dumps(out, separators=(",", ":")))
     return out
 
 
 def preview(dirn, season="summer"):
-    """python composite of the baked map (trees + props) for quick checks."""
+    """python composite of the baked ground (no trees/props: those are runtime-random)."""
     S = gm.Season(season)
     data = json.loads((ROOT / "assets/maps/farm_ground.json").read_text())
     W, H = data["size"]
@@ -366,22 +340,6 @@ def preview(dirn, season="summer"):
     for lay in data["layers"]:
         for x, y, c, r in lay["cells"]:
             img.alpha_composite(tile(lay["atlas"], (c, r)), (x * 16, y * 16))
-    wt = Image.open(ROOT / f"assets/sprites/woodland_trees_{season}.png").convert("RGBA")
-    meta = json.loads((ROOT / "assets/sprites/woodland_sprites.json").read_text())
-    items = []
-    for t in data["trees"]:
-        x0, y0, w, h = meta["woodland_trees_{season}.png"][t["kind"]]
-        sp = wt.crop((x0, y0, x0 + w, y0 + h))
-        cx, by = t["pos"]
-        gm.shd.apply_shadow(img, S.spr(meta["shadow_use"][t["kind"]]), cx, by)
-        items.append((by, sp, cx))
-    for p in data["props"]:
-        sp = S.spr(p["kind"])
-        if sp is None:
-            continue
-        items.append((p["pos"][1], sp, p["pos"][0]))
-    for by, im, cx in sorted(items, key=lambda t: t[0]):
-        img.alpha_composite(im, (int(cx - im.width / 2), int(by - im.height)))
     Path(dirn).mkdir(parents=True, exist_ok=True)
     img.save(Path(dirn) / f"farm_py_{season}.png")
     return img

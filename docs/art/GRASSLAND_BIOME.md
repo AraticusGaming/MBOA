@@ -103,8 +103,8 @@ Macro corners, slope patterns and prefabs are **TileMap patterns**, stamped afte
 ## The farm (first map built from these templates)
 `tools/art/build_farm_map.py` composes the farm (40x23, the current `scenes/farm/farm.tscn` layout) in
 ASCII with the rules above and **bakes** the chosen tiles to `assets/maps/farm_ground.json`
-(per layer `[x, y, col, row]`, atlas `grassland` or `forest`, plus tree / prop placements and pond
-water collision rects). `scripts/world/baked_biome_map.gd` (`BakedBiomeMap`, node `Farm/Terrain`)
+(per layer `[x, y, col, row]`, atlas `grassland` or `forest`, plus pond water collision rects;
+trees and props are NOT baked, see "Random scenery"). `scripts/world/baked_biome_map.gd` (`BakedBiomeMap`, node `Farm/Terrain`)
 paints it at z -3, draws tree canopy shadows as multiply masks at z -2, y-sorts trees with the
 player (`Farm.y_sort_enabled`), gives trunks and pond water colliders, and swaps all textures
 with the Clock's season.
@@ -121,8 +121,33 @@ with the Clock's season.
 * Roads are 2 cells wide where they fit and are painted by the map. `Farm/Decor` keeps its original
   path data (it still cuts the fence gaps) with `draw_paths = false`.
 * Border: forest grass with the blend ring on every edge, tree clusters on it.
-* To change the farm (or build Cody's bigger farm): edit `FARM`, `PREFABS`, `WATER`, `TREES`, `PROPS`
+* To change the farm (or build Cody's bigger farm): edit `FARM`, `PREFABS`, `WATER`
   in the script and re-run it. It asserts the road / forest / prefab spacing rules.
+
+### Random scenery (new farms)
+Fixed: dirt, roads, meadow grass, ponds, buildings, fences, the plot. Random per farm: oak / maple /
+birch / pine (`woodland_trees_{season}`) plus bushes, shrubs, boulders, stones, stumps, logs, ferns,
+mushrooms, tufts and wildflowers. `scripts/world/farm_scatter.gd` (`FarmScatter.generate(spec, seed)`,
+pure data, no nodes) makes the layout; `BakedBiomeMap.regenerate(seed)` paints it.
+
+* Look: a few dense groves (each with a dominant species, birch pulled toward the pond) plus single
+  trees; density follows distance to the forest ring / map edge (border thick, meadow sparse);
+  Poisson-disk-style spacing (trunks 15 px apart at the border, 38 px in the meadow, 44 px for
+  singles); every farm gets all four species; forest props only on forest grass, meadow props
+  (flower clumps of one family, stones, boulder, shrubs) only on meadow.
+* Exclusions are read from the sibling nodes of the farm scene (`BakedBiomeMap.scatter_spec()`), so a bigger
+  farm needs no change: buildings + pens + nursery (`area`, `gate`), bed / counter / door interaction
+  shapes (+14 px), `FarmGrid` plot, `Decor` fence rects / gaps / path rects, road + plot cells,
+  pond + shore, tall grass, the player spawn, and `extra_keep_clear` (export) for new buildings.
+  Crowns may not cover any building, door or the plot either.
+* Reachability: after placing, a 4 px flood fill (trunks and solid props inflated by the player's feet box) from the
+  spawn must reach every goal (gates, doors, bed, counter, fence gaps); blockers next to the
+  reachable area are removed until it does. (The map's open middle is mostly excluded already, so
+  it rarely has to remove anything.)
+* Save: `to_dict()` = `{version, seed, size, trees, props}`; `SaveManager` stores it as `farm_scatter` (no
+  SAVE_VERSION bump), `from_dict()` restores the exact layout (a layout saved for another map size
+  is ignored). `scatter_seed = 0` (export) means "pick a random seed" on a new farm.
+* Tests: `tests/test_scatter.gd`. Previews: `farm_v6_seed_{a,b,c}.png`, `farm_v6_seasons.png`.
 
 ## Trees on maps: oak, maple, birch, pine
 `assets/sprites/woodland_trees_{season}.png` (192x80): one 48x80 cell per species, in the order
