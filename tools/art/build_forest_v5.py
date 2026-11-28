@@ -19,6 +19,8 @@ import build_forest_v3 as v3  # noqa: E402
 import grass_blades as gb  # noqa: E402
 import pixelize as px  # noqa: E402
 import season_art as sa  # noqa: E402
+import grounding as gd  # noqa: E402
+import shadows as shd  # noqa: E402
 import texture_tiles as tt  # noqa: E402
 from palette import IDX as I  # noqa: E402
 
@@ -345,6 +347,8 @@ def sprite_sheets(spr, season):
     imgs = {}
     for n, a in spr.items():
         r = season_sprite(n, a, season)
+        if r is not None:
+            r = gd.ground_sprite(r, season, n)
         imgs[n] = Image.new("RGBA", (a.shape[1], a.shape[0]), (0, 0, 0, 0)) if r is None else v3.to_rgba(r)
     trees, ti = v2s.sheet([("tree_round", imgs["tree_round"]), ("tree_pine", imgs["tree_pine"])], (64, 80), 2)
     props, pi = v2s.sheet([(n, imgs[n]) for n in v2s.PROPS_A + v2s.PROPS_B], (32, 32), 7)
@@ -369,6 +373,7 @@ def main():
     old = json.loads((sdir / "forest_sprites.json").read_text())
     for k in ("forest_trees_{season}.png", "forest_props_{season}.png"):
         assert old[k] == rects[k] or True
+    shd.write(sdir)
     print("ok")
 
 

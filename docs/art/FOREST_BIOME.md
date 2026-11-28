@@ -73,7 +73,37 @@ tree_round (0,0), tree_pine (64,0). Origin = trunk base, bottom-center of the ce
 ## assets/sprites/forest_props_{season}.png (224x64, 32x32 cells, bottom-center anchor)
 row 0: bush_berry, bush_flower, bush, rock_large, rock_small, stump, log;
 row 1: mushrooms, fern, flowers_pink, flowers_blue, tall_grass, tall_grass_seed (bladed, hand-drawn).
-## assets/sprites/forest_shadows.png (288x16, 48x16 cells, all seasons)
-shadow_tree_round, shadow_tree_pine, shadow_bush, shadow_rock, shadow_small, shadow_log.
-Draw under the sprite (centred on its base) with `modulate.a = 0.45`.
+## assets/sprites/forest_shadows.png (384x16, 64x16 cells, all seasons)
+shadow_tree_round, shadow_tree_pine, (empty bush/rock/log slots), shadow_small (characters only).
+This sheet is a **multiply mask**, not palette-locked terrain: cool near-black core and cool
+dark-grey dithered rim, alpha 0/255. See Grounding / Shadows below.
 `assets/sprites/forest_sprites.json` has every rect (keys `forest_trees_{season}.png` etc.).
+
+## Grounding (v6) — trees, bushes, rocks, stump, log, fern
+
+Sprites are **bottom-center** anchored at the **cell bottom**. A tight 1-2px dark contact
+shadow is baked into the last rows of the sprite (plus a few season-coloured grass blades
+overlapping the front of the base: flowers in spring, golden grass + leaf litter in fall,
+snow drifts in winter). The hard 1px underside outline on trunk roots is removed so the
+roots taper into the ground.
+
+Soft canopy shadows (v7) live in `assets/sprites/forest_shadows.png` (64x16 cells). They are
+a **multiply mask** (cool near-black core + cool dark-grey dithered rim, alpha 0/255) — not a
+lush-green ellipse. They must **darken the ground**, never paint a fixed colour.
+
+In Godot: a `CanvasItemMaterial` with **Blend Mode = Multiply**, drawn on the ground under
+the sprite. Do **not** use `modulate.a ≈ 0.45` on a coloured oval (that is what made olive/
+brown stain-blobs on dirt and grass). Multiply needs no extra alpha; the two grey values
+already give a 2-step falloff. Trees only — do not attach a soft shadow to bushes, rocks,
+stump, log, fern, mushrooms or flowers (the baked contact shadow is enough; a second oval
+reads as a halo). `shadow_small` is for characters only.
+
+```
+# origin = sprite bottom-center (cx, by)
+# sh = forest_shadows cell cropped to its opaque bbox
+top-left = (cx - sh.width/2, by + 1 - sh.height)
+```
+
+The shadow is wide and short (about canopy width, 6-7px tall), centered on the trunk,
+slightly offset back (up), and peeks at most 1px in front of the trunk base. See
+`assets/sprites/forest_sprites.json` key `shadow_draw` and `tools/art/shadows.py`.
