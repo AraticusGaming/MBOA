@@ -24,10 +24,18 @@ Order follows the GDD's "Suggested build order" (steps 1-6), with breeding, vill
 - [ ] Display: GDD wants 1920x1080 with a 4K option. The current 640x360 viewport scales by exactly 3x and 6x, so it fits. Keep integer scaling; add UI scale and zoom options later. (Ledan to confirm; no display settings were changed in 1.5)
 - [x] Art: placed fence and path tiles, bed sprite, Stardew-like HUD frame, more ground variation, more contrast for watered soil. (ART; wired in by Cody in Slice 3)
 
-## Direction: creature-loop vertical slice (user confirmed 2026-11-01)
-The GDD's suggested order is a suggestion, not a rule. With limited weekly resources, the next work proves the unique hook:
+## Direction: farming loop first (user confirmed 2026-11-28)
+Creature and breeding work is on hold. Next work is the farming loop (starter crops, then the planned farm rebuild in `docs/FARM_REBUILD.md` on `docs/farm-rebuild`, which is not started and is independent of the crop set).
+
+## Direction: creature-loop vertical slice (user confirmed 2026-11-01; on hold)
+The GDD's suggested order is a suggestion, not a rule. With limited weekly resources, the next work had been proving the unique hook:
 Assessment, bond, breed, first baby. Battles, tournaments, village, reputation, world map, and mobile come after the slice.
 Test creature: the Cinderkin (`docs/creatures/cinderkin.md`). Slice simplifications: all breeding produces eggs, fixed hatch time, no climate or recovery timers.
+
+## Farming loop: starter crops (Cody, branch feature/starter-crops)
+- [x] Starter set of exactly 5 crops (Wet Waxweed, Carrot, Strawberry, Potato, Cabbage), four stages each, shop and starting kit updated; pumpkin/tomato/turnip parked (files kept) (Cody)
+- [x] Strawberry regrow; Wet Waxweed dries to Dried Waxweed in inventory (flammable flag only, no fire) (Cody)
+- [ ] `assets/sprites/crops_starter.png` (one row per crop, 4 columns, 16x16) (ART, branch art/starter-crops; CropData.sheet_row is ready, fallback in place)
 
 ## Slice 1: Food, shop, monster data, Cinderkin (Cody items done in M2, branch feature/m2-food-assessment)
 - [x] Coins, shop (seeds), selling crops (Cody)

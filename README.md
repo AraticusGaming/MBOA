@@ -48,6 +48,8 @@ Milestone 1.5 (align with the GDD):
 - [x] GDD tools as data (`resources/tools/`): Pulaski, sickle, pickaxe, watering can (1 tile),
       plus the seed bag; trees with four stages and GDD hit counts (`resources/trees/`)
 - [x] Crop data: four growth stages, per-stage days and a season tag (`resources/crops/`)
+- [x] Starter crop set of five (Wet Waxweed, Carrot, Strawberry, Potato, Cabbage);
+      Strawberry regrows; harvested Wet Waxweed dries in inventory; pumpkin/tomato/turnip parked
 - [x] `SaveManager`: versioned saves of clock, player and farm (incl. trees), autosave
       each morning, tested across days and seasons
 - [ ] Display options (Ledan to confirm; 640x360 with integer scaling unchanged)
@@ -178,7 +180,9 @@ See `assets/ART_NOTES.md` for sheet layouts. Godot-side resources:
   by bitmask (N=1 E=2 S=4 W=8).
 - Crops: each `CropData` (`resources/crops/*.tres`) names its `sprite_sheet`, `frame_size`
   and `stage_frames` (one sheet frame per growth stage, 4 stages; `stage_days` sets how many
-  watered days each stage lasts).
+  watered days each stage lasts). Starter crops also set `sheet_row` for ART's
+  `assets/sprites/crops_starter.png` (5 rows x 4 columns, 16x16); until that file lands they
+  fall back to tinted `crop_basic.png`. Strawberry sets `regrow_days`.
 - Trees: `TreeData.sprite_sheet` (`tree_stages.png`, 32x48 per stage).
 - Bed, tool and item icons, the HUD/hotbar frames, and the Cinderkin `SpriteFrames`
   (`resources/monsters/cinderkin_frames.tres`) and portrait: see `assets/ART_NOTES.md`.
@@ -187,5 +191,6 @@ See `assets/ART_NOTES.md` for sheet layouts. Godot-side resources:
   the feet sit on the node origin.
 - Preview render (needs a display, e.g. Xvfb):
   `xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tools/godot/render_preview.gd -- out.png 10`
+  Starter-crop stage preview: `tools/godot/render_starter_crops_preview.gd`.
 
 `run_all.sh` fails on a non-zero exit or any `SCRIPT ERROR` in the output.
