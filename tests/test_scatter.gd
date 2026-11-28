@@ -43,9 +43,9 @@ func _tbox(t: Array) -> Rect2:
 
 
 func _test_spec(spec: Dictionary) -> void:
-	check_eq(spec.size, Vector2(1280, 768), "spec: map size from the baked json (80x48 farm)")
-	check(spec.forest.size() > 100 and spec.pond.size() > 0 and spec.tall.size() > 0 and spec.roads.size() > 100,
-		"spec: forest, pond, tall grass and roads/plot read from the map")
+	check_eq(spec.size, Vector2(1280, 1024), "spec: map size from the baked json (80x64 open farm)")
+	check(spec.forest.size() > 100 and spec.pond.size() > 0 and spec.roads.size() > 100,
+		"spec: forest, pond and roads/dirt read from the map (no baked tall grass on the open farm)")
 	check(spec.keep.size() >= 8 and spec.goals.size() >= 8 and spec.has("spawn"),
 		"spec: buildings, fences, plot, doors and spawn picked up from the farm scene")
 	check(spec.solid.size() >= 5, "spec: house / bin / barn / nursery walls, pond water and fixed trees are static blockers")
@@ -328,7 +328,7 @@ func _test_scene(farm: Node, t: BakedBiomeMap) -> void:
 	check_eq(t.scatter.get("seed"), 12345, "scene: Terrain used the exported seed")
 	check(t.scatter.trees == direct.trees and t.scatter.props == direct.props, "scene: painted layout equals FarmScatter for that seed")
 	var fixed: int = t.data.trees.size()
-	check_eq(fixed, 6, "scene: the plan's six farm trees are fixed (json)")
+	check_eq(fixed, 0, "scene: the open farm bakes no fixed trees (field trees are debris objects)")
 	var trees := t.placed.filter(func(p): return String(p.kind).begins_with("tree_"))
 	check_eq(trees.size(), direct.trees.size() + fixed, "scene: every generated tree is placed")
 	check_eq(t.placed.size(), direct.trees.size() + direct.props.size() + fixed, "scene: every generated prop is placed")

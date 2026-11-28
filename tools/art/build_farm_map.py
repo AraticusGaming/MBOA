@@ -73,8 +73,11 @@ def woodland_sheets():
 # roads, ponds, tall grass, the start field. Ground glyphs: F forest . meadow = dirt T tall ~ pond.
 import farm_layout as fl  # noqa: E402
 FARM = fl.build()
-PREFABS = list(fl.POND_STAMPS) + list(fl.TALL_STAMPS)
+# The open farm composes its ponds from the pond blob (no stamps) and has no baked tall
+# grass (tall grass tufts are clearable debris objects now).
+PREFABS = []
 WATER = fl.water_rects()
+ROADS = fl.roads()
 # Trees and props are NOT baked: scripts/world/farm_scatter.gd generates them from a seed
 # when a new farm is created (the json keeps empty "trees"/"props" lists for hand-placed
 # fixed scenery). The python preview below therefore shows the ground only.
@@ -225,6 +228,93 @@ def dirt_cell(x, y):
     return [orient, variant]
 
 
+# ------------------------------------------------------------------ farm roads (packed earth, 2 wide)
+# The open farm's field is dirt, so roads need their own look: lighter, trodden earth
+# with two wheel ruts and a soft, broken edge where they meet the field. One atlas per
+# season, farm_road_{season}.png: 16 columns = edge mask (bit set = that side is NOT
+# road: N=1 E=2 S=4 W=8), 5 rows = rut mode (0 none, 1 horizontal top cell, 2 horizontal
+# bottom cell, 3 vertical left cell, 4 vertical right cell).
+ROAD_BODY = {"spring": "tan", "summer": "tan", "fall": "tan", "winter": "snow_shade"}
+ROAD_GRAIN = {"spring": ("sand", "earth_light"), "summer": ("sand", "earth_light"),
+              "fall": ("sand", "earth_light"), "winter": ("snow", "stone_pale")}
+ROAD_RUT = {"spring": "earth_light", "summer": "earth_light", "fall": "earth_light", "winter": "brown_light"}
+ROAD_EDGE = {"spring": "earth_light", "summer": "earth_light", "fall": "earth_light", "winter": "stone_pale"}
+ROAD_SEED = 41
+
+
+def _road_tile(season, mask, mode):
+    body = IDX[ROAD_BODY[season]]
+    tile = np.full((16, 16), body, int)
+    rng = np.random.default_rng(ROAD_SEED * 1000 + mask * 10 + mode + 7 * SEASONS.index(season))
+    g1, g2 = (IDX[n] for n in ROAD_GRAIN[season])
+    for y in range(16):
+        for x in range(16):
+            r = rng.random()
+            if r < 0.05:
+                tile[y, x] = g1
+            elif r < 0.08:
+                tile[y, x] = g2
+    rut = IDX[ROAD_RUT[season]]
+    # ruts: 2 px lines a few px in from the road's outer edge, with small gaps
+    if mode in (1, 2):
+        ys = (10, 11) if mode == 1 else (4, 5)
+        for x in range(16):
+            if rng.random() < 0.9:
+                tile[ys[0], x] = rut
+            if rng.random() < 0.55:
+                tile[ys[1], x] = rut
+    elif mode in (3, 4):
+        xs = (10, 11) if mode == 3 else (4, 5)
+        for y in range(16):
+            if rng.random() < 0.9:
+                tile[y, xs[0]] = rut
+            if rng.random() < 0.55:
+                tile[y, xs[1]] = rut
+    if season == "fall":
+        tile = v5.stamp_interior(tile, v5.LEAVES, 0.03, 91 + mask, lo=2, hi=13,
+                                 ok=lambda v: v == body, wrap=False)
+    # soft edge toward the field: a broken 1-2 px rim of field dirt and a lighter line
+    field = IDX[DIRT_BODY[season]]
+    edge = IDX[ROAD_EDGE[season]]
+    sides = {1: lambda i, d: (d, i), 4: lambda i, d: (15 - d, i), 8: lambda i, d: (i, d), 2: lambda i, d: (i, 15 - d)}
+    for bit, at in sides.items():
+        if not mask & bit:
+            continue
+        for i in range(16):
+            depth = 1 + (1 if rng.random() < 0.35 else 0)
+            for d in range(depth):
+                y, x = at(i, d)
+                tile[y, x] = field
+            y, x = at(i, depth)
+            if rng.random() < 0.6:
+                tile[y, x] = edge
+    return tile
+
+
+def road_atlases():
+    tdir = ROOT / "assets/tilesets"
+    for season in SEASONS:
+        sheet = np.zeros((5 * 16, 16 * 16), int)
+        for mode in range(5):
+            for mask in range(16):
+                sheet[mode * 16:(mode + 1) * 16, mask * 16:(mask + 1) * 16] = _road_tile(season, mask, mode)
+        v3.to_rgba(sheet).save(tdir / f"farm_road_{season}.png")
+
+
+def road_cell(x, y, roads):
+    has = lambda xx, yy: (xx, yy) in roads or not (0 <= xx < fl.W and 0 <= yy < fl.H)
+    mask = (0 if has(x, y - 1) else 1) | (0 if has(x + 1, y) else 2) | (0 if has(x, y + 1) else 4) | \
+        (0 if has(x - 1, y) else 8)
+    horiz = has(x - 1, y) and has(x + 1, y)
+    vert = has(x, y - 1) and has(x, y + 1)
+    mode = 0
+    if horiz and not vert:
+        mode = 1 if mask & 1 else 2 if mask & 4 else 0
+    elif vert and not horiz:
+        mode = 3 if mask & 8 else 4 if mask & 2 else 0
+    return [mask, mode]
+
+
 def bake(rows, prefabs):
     """same tile choice as grassland_map.render, recorded as atlas coords per layer."""
     L = gm.parse(rows)
@@ -236,11 +326,13 @@ def bake(rows, prefabs):
             if forest[max(0, y - 1):y + 2, max(0, x - 1):x + 2].any():
                 ring[y, x] = True
     assert not (ring & L["road"]).any(), "forest must be >= 2 cells from the road"
-    layers = {k: [] for k in ("ground", "forest", "meadow", "blend", "tall", "pond")}
+    layers = {k: [] for k in ("ground", "road", "forest", "meadow", "blend", "tall", "pond")}
     d = gm.GJ["dirt"]
     for y in range(H):
         for x in range(W):
             layers["ground"].append([x, y, *dirt_cell(x, y)])
+            if (x, y) in ROADS:
+                layers["road"].append([x, y, *road_cell(x, y, ROADS)])
             if ring[y, x]:
                 n = ["grass_a", "grass_a", "grass_a", "grass_b", "grass_c"][int(gm._h(x, y, 9) * 5) % 5]
                 layers["forest"].append([x, y, *gm.FJ["full"][n]])
@@ -275,7 +367,7 @@ def bake(rows, prefabs):
 
 def write_farm():
     layers, ring = bake(FARM, PREFABS)
-    order = [("ground", "dirt"), ("forest", "forest"), ("meadow", "grassland"),
+    order = [("ground", "dirt"), ("road", "road"), ("forest", "forest"), ("meadow", "grassland"),
              ("blend", "grassland"), ("tall", "grassland"), ("pond", "grassland")]
     out = {
         "note": "Baked by tools/art/build_farm_map.py from its ASCII FARM map; painted by "
@@ -284,12 +376,13 @@ def write_farm():
         "tile": 16,
         "atlases": {"grassland": "res://assets/tilesets/grassland_biome_{season}.png",
                     "forest": "res://assets/tilesets/forest_biome_{season}.png",
-                    "dirt": "res://assets/tilesets/farm_dirt_{season}.png"},
+                    "dirt": "res://assets/tilesets/farm_dirt_{season}.png",
+                    "road": "res://assets/tilesets/farm_road_{season}.png"},
         "layers": [{"name": n, "atlas": a, "cells": layers[n]} for n, a in order],
         "rows": FARM,
         "prefabs": [list(p) for p in PREFABS],
         "water": WATER,
-        "trees": [{"kind": k, "pos": [x, y]} for k, x, y in fl.FIXED_TREES],
+        "trees": [],
         "props": [],
         "layout": fl.layout_json(),
     }
@@ -304,10 +397,12 @@ def preview(dirn, season="summer"):
     W, H = data["size"]
     img = Image.new("RGBA", (W * 16, H * 16))
     dirt = Image.open(ROOT / f"assets/tilesets/farm_dirt_{season}.png").convert("RGBA")
+    road = Image.open(ROOT / f"assets/tilesets/farm_road_{season}.png").convert("RGBA")
     def tile(atlas, cr):
         c, r = cr
-        if atlas == "dirt":
-            return dirt.crop((c * 16, r * 16, c * 16 + 16, r * 16 + 16))
+        if atlas in ("dirt", "road"):
+            src = dirt if atlas == "dirt" else road
+            return src.crop((c * 16, r * 16, c * 16 + 16, r * 16 + 16))
         return S.tile((c, r), forest=atlas == "forest")
     for lay in data["layers"]:
         for x, y, c, r in lay["cells"]:
@@ -320,6 +415,7 @@ def preview(dirn, season="summer"):
 if __name__ == "__main__":
     woodland_sheets()
     dirt_atlases()
+    road_atlases()
     write_farm()
     if "--preview" in sys.argv:
         d = sys.argv[sys.argv.index("--preview") + 1]

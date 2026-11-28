@@ -463,6 +463,24 @@ patches; drop the Woodland pen from the map; remove the pre-built field fence
 and locked-zone roads; keep scatter only outside the field; replace
 `FarmFootprint` placeholders with the real building art.
 
+## Wave 1 delivered (branch `art/farm-rebuild-wave1`, 2026-11-28)
+
+ART ran out of Grok usage mid-task; Claude finished Wave 1 with ART's own tools (no
+hand-edited PNGs, palette colours only, generators in `tools/art/`).
+
+| Item | Files | Generator |
+|------|-------|-----------|
+| Open 80x64 map | `assets/maps/farm_ground.json` (layers ground, road, forest, meadow, blend, pond; `layout` = buildings, doors, spurs, pasture + gate, exits, lane, starter patch, home clearing, portal, roads, ponds, `tillable` mask rows, `tillable_count`) | `farm_layout.py`, `build_farm_map.py` |
+| Roads | `assets/tilesets/farm_road_{season}.png` (16 edge masks x 5 rut modes) | `build_farm_map.py` |
+| Buildings | `assets/sprites/farm_buildings_{season}.png`, `farm_buildings.json` (rects, anchors, wall and door boxes) | `build_farm_buildings.py` |
+| Fences | `assets/tilesets/farm_fence_{season}.png` (0-15 mask N=1 E=2 S=4 W=8, 16-19 gates) | `build_farm_props.py` |
+| Debris | `assets/sprites/farm_debris_{season}.png`, `farm_debris.json` (16x24 cells, anchor (8, 24), `blocks`) | `build_farm_props.py` |
+
+Notes for Cody: the plan's one-cell grass patches are drawn 2x2 per plan cell (1-wide meadow
+draws as a strip); the pasture is meadow; ponds get a 1-cell grass ring; the forest edge is 3-5
+deep and never covers a placed element. Tillable count is 2,800-ish (the deeper organic edge and
+the blend band take some field). `tools/art/preview_farm_open.py` shows everything composed.
+
 ## 5. Branches and order
 
 | Branch | Owner | What |

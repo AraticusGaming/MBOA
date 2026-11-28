@@ -1,0 +1,231 @@
+{
+ "farm_buildings_{season}.png": {
+  "house": [
+   0,
+   0,
+   128,
+   96
+  ],
+  "nursery": [
+   128,
+   0,
+   80,
+   64
+  ],
+  "shipping_bin": [
+   208,
+   0,
+   32,
+   32
+  ],
+  "barn_0": [
+   0,
+   96,
+   80,
+   80
+  ],
+  "barn_1": [
+   80,
+   96,
+   80,
+   80
+  ],
+  "barn_2": [
+   160,
+   96,
+   80,
+   80
+  ],
+  "barn_3": [
+   240,
+   96,
+   80,
+   80
+  ],
+  "barn_4": [
+   320,
+   96,
+   80,
+   80
+  ]
+ },
+ "meta": {
+  "house": {
+   "anchor": [
+    64,
+    96
+   ],
+   "footprint_tiles": [
+    8,
+    6
+   ],
+   "wall": [
+    0,
+    0,
+    128,
+    96
+   ],
+   "door": [
+    48,
+    80,
+    32,
+    16
+   ]
+  },
+  "nursery": {
+   "anchor": [
+    40,
+    64
+   ],
+   "footprint_tiles": [
+    5,
+    4
+   ],
+   "wall": [
+    0,
+    0,
+    80,
+    64
+   ],
+   "door": [
+    32,
+    48,
+    16,
+    16
+   ]
+  },
+  "shipping_bin": {
+   "anchor": [
+    16,
+    32
+   ],
+   "footprint_tiles": [
+    2,
+    2
+   ],
+   "wall": [
+    0,
+    0,
+    32,
+    32
+   ],
+   "door": [
+    0,
+    16,
+    32,
+    16
+   ]
+  },
+  "barn_0": {
+   "anchor": [
+    40,
+    80
+   ],
+   "footprint_tiles": [
+    5,
+    5
+   ],
+   "wall": [
+    0,
+    0,
+    80,
+    80
+   ],
+   "door": [
+    32,
+    64,
+    16,
+    16
+   ]
+  },
+  "barn_1": {
+   "anchor": [
+    40,
+    80
+   ],
+   "footprint_tiles": [
+    5,
+    5
+   ],
+   "wall": [
+    0,
+    0,
+    80,
+    80
+   ],
+   "door": [
+    32,
+    64,
+    16,
+    16
+   ]
+  },
+  "barn_2": {
+   "anchor": [
+    40,
+    80
+   ],
+   "footprint_tiles": [
+    5,
+    5
+   ],
+   "wall": [
+    0,
+    0,
+    80,
+    80
+   ],
+   "door": [
+    32,
+    64,
+    16,
+    16
+   ]
+  },
+  "barn_3": {
+   "anchor": [
+    40,
+    80
+   ],
+   "footprint_tiles": [
+    5,
+    5
+   ],
+   "wall": [
+    0,
+    0,
+    80,
+    80
+   ],
+   "door": [
+    32,
+    64,
+    16,
+    16
+   ]
+  },
+  "barn_4": {
+   "anchor": [
+    40,
+    80
+   ],
+   "footprint_tiles": [
+    5,
+    5
+   ],
+   "wall": [
+    0,
+    0,
+    80,
+    80
+   ],
+   "door": [
+    32,
+    64,
+    16,
+    16
+   ]
+  }
+ },
+ "note": "tools/art/build_farm_buildings.py; boxes are px relative to the sprite top-left; anchor = bottom-centre of the footprint"
+}
