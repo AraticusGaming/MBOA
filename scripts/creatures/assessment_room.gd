@@ -24,6 +24,10 @@ const PAUSE_REASON := &"assessment"
 @export var color_canopy: Color = Color(0.14, 0.42, 0.18)
 @export var color_trap: Color = Color(0.62, 0.5, 0.3)
 @export var color_bait: Color = Color(0.85, 0.3, 0.3)
+## Biome art for the room (ART's season sheets painted by BiomeMap). Null =
+## the old placeholder rectangles.
+@export var biome_layout: BiomeLayout = preload("res://resources/biomes/woodland_forest.tres")
+@export var biome_art: String = "forest"
 
 var session: AssessmentSession
 var player: Node2D
@@ -42,6 +46,7 @@ var _message: Label
 var _exit: Area2D
 var _time: float = 0.0
 var _trees: Array[Vector2] = []
+var biome: BiomeMap
 
 
 func _ready() -> void:
@@ -57,10 +62,21 @@ func _ready() -> void:
 	session.trap_failed.connect(_on_trap_failed)
 	session.traps_refilled.connect(_on_traps_refilled)
 	session.start()
-	var deco := RandomNumberGenerator.new()
-	deco.seed = 1234
-	for i in 9:
-		_trees.append(Vector2(deco.randf_range(40, 600), deco.randf_range(70, 330)))
+	if biome_layout:
+		# Trees and props are y-sorted with the player (who is moved in here).
+		y_sort_enabled = true
+		biome = BiomeMap.new()
+		biome.name = "Biome"
+		biome.art = biome_art
+		biome.layout = biome_layout
+		biome.clock = clock
+		add_child(biome)
+		move_child(biome, 0)
+	else:
+		var deco := RandomNumberGenerator.new()
+		deco.seed = 1234
+		for i in 9:
+			_trees.append(Vector2(deco.randf_range(40, 600), deco.randf_range(70, 330)))
 	_build_exit()
 	_build_ui()
 	_refresh_ui()
@@ -187,8 +203,9 @@ func _on_traps_refilled() -> void:
 # --- Drawing (placeholder art) -------------------------------------------------
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 640, 360), color_ground_dark)
-	draw_rect(config.room_rect, color_ground)
+	if biome == null:
+		draw_rect(Rect2(0, 0, 640, 360), color_ground_dark)
+		draw_rect(config.room_rect, color_ground)
 	for t in _trees:
 		draw_rect(Rect2(t + Vector2(-3, -4), Vector2(6, 10)), color_trunk)
 		draw_circle(t + Vector2(0, -10), 11.0, color_canopy)

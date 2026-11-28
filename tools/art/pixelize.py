@@ -48,6 +48,26 @@ RAMPS = {
     "cinderkin": ["outline", "fur_grey_dark", "fur_grey", "fur_grey_light", "fur_cream_shade",
                   "cream", "white_warm", "pink", "ember_deep", "ember_vein", "ember_orange",
                   "ember_amber", "ember_glow"],
+    # forest biome (tiles + props); trees use "pine"
+    "forest_grass": ["green_forest", "green", "green_grass", "green_light", "brown", "brown_mid"],
+    "forest_dirt": ["soil_dark", "soil_wet", "brown_dark", "brown", "brown_mid", "brown_light",
+                    "tan", "sand", "loam", "loam_dark"],
+    "forest_props": ["outline", "green_dark", "green_forest", "green", "green_grass",
+                     "green_light", "green_pale", "moss", "canopy_deep", "brown_dark", "brown",
+                     "brown_mid", "brown_light", "tan", "sand", "stone_dark", "stone",
+                     "stone_light", "stone_pale", "pink", "white_warm", "yellow", "red"],
+    # forest v2 (lush)
+    "lush_grass": ["lush_dark", "lush_mid", "lush_light", "lush_hi"],
+    "earth": ["earth_dark", "earth", "earth_light", "tan", "brown_mid"],
+    "leaf": ["lush_shadow", "lush_dark", "lush_mid", "lush_light", "lush_hi", "canopy_deep",
+             "brown_dark", "brown", "brown_mid", "brown_light", "earth", "earth_dark"],
+    "props2": ["lush_shadow", "lush_dark", "lush_mid", "lush_light", "lush_hi", "canopy_deep",
+               "brown_dark", "brown", "brown_mid", "brown_light", "tan", "sand", "earth",
+               "earth_dark", "earth_light", "stone_dark", "stone", "stone_light", "stone_pale",
+               "red_dark", "red", "pink", "white_warm", "cream", "yellow", "blue", "blue_light",
+               "gold", "outline"],
+    "pine": ["outline", "canopy_deep", "pine", "pine_light", "green_forest", "green_dark",
+             "green", "brown_dark", "brown", "brown_mid", "red_dark", "rust"],
 }
 
 
@@ -87,6 +107,11 @@ def chroma_mask(rgb, tol):
 def block_edges(n_src, n_dst):
     e = np.linspace(0, n_src, n_dst + 1)
     return np.round(e).astype(int)
+
+
+def set_outline(name):
+    global OUTLINE
+    OUTLINE = IDX[name]
 
 
 def downscale(rgb, mask, qidx, H, W, method, edge_share, cover, contrast=0.0):
@@ -270,9 +295,11 @@ def main(argv=None):
     p.add_argument("--fix", default=None, help="JSON {\"x,y\": name|null} in content coords")
     p.add_argument("--contrast", type=float, default=1.0, help="feature method salience boost (0=off)")
     p.add_argument("--no-despeckle", action="store_true")
+    p.add_argument("--outline-color", default="outline", help="palette name used as the line colour")
     p.add_argument("--preview-scale", type=int, default=8)
     a = p.parse_args(argv)
     fixes = json.loads(Path(a.fix).read_text()) if a.fix else None
+    set_outline(a.outline_color)
     idx = pixelize(a.src, a.height, a.method, a.max_colors, a.outline, a.tol, a.edge_share,
                    a.cover, tuple(filter(None, a.exclude.split(","))), fixes, a.width,
                    RAMPS[a.ramp] if a.ramp else (list(filter(None, a.only.split(","))) or None),

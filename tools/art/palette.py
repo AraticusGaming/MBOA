@@ -1,4 +1,4 @@
-"""MBOA master palette (32 base colors + 6 ember + 4 woodland + 10 tree + 5 cinderkin fur/vein colors, 57 total). All game art must use ONLY these colors
+"""MBOA master palette (32 base colors + 6 ember + 4 woodland + 10 tree + 5 cinderkin fur/vein + 8 forest lush + 3 fall grass, 68 total). All game art must use ONLY these colors
 (plus fully transparent pixels). Warm, slightly desaturated, cozy 16-bit look.
 
 Run directly to regenerate tools/art/palette.png (8-column grid of 16x16 swatches,
@@ -69,6 +69,19 @@ PALETTE = [
     ("fur_grey_light",  "#b8afa6"),  # 54 Cinderkin fur lit
     ("fur_cream_shade", "#d9c7a3"),  # 55 ruff / muzzle shadow
     ("ember_vein",      "#d4551f"),  # 56 ear/wing vein, between ember_deep and ember_orange
+    # --- forest biome v2 "lush" extension (appended; indices 0-56 never change) ---
+    ("lush_shadow",     "#1d4634"),  # 57 deep teal-green: canopy undersides, foliage outline, shade
+    ("lush_dark",       "#2c6238"),  # 58 foliage / grass shadow
+    ("lush_mid",        "#44873b"),  # 59 foliage / grass body
+    ("lush_light",      "#6aa843"),  # 60 sunlit grass and leaves
+    ("lush_hi",         "#a5cb5a"),  # 61 brightest leaf tips (top-left light)
+    ("earth_dark",      "#83482f"),  # 62 path shadow under the grass lip, pebbles
+    ("earth",           "#ae6a3d"),  # 63 warm path dirt body
+    ("earth_light",     "#cd8f54"),  # 64 path dirt highlights
+    # --- seasons extension (fall grass; appended; indices 0-64 never change) ---
+    ("grass_fall_dark", "#5c5a22"),  # 65 fall grass shadow / roots
+    ("grass_fall",      "#94893a"),  # 66 fall grass body (olive)
+    ("grass_fall_light","#c4ad48"),  # 67 fall grass blades / tips (straw gold)
 ]
 
 def _rgb(h):

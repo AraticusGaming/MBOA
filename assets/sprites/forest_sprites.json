@@ -1,0 +1,185 @@
+{
+ "forest_trees_{season}.png": {
+  "tree_round": [
+   0,
+   0,
+   64,
+   80
+  ],
+  "tree_pine": [
+   64,
+   0,
+   64,
+   80
+  ]
+ },
+ "forest_props_{season}.png": {
+  "bush_berry": [
+   0,
+   0,
+   32,
+   32
+  ],
+  "bush_flower": [
+   32,
+   0,
+   32,
+   32
+  ],
+  "bush": [
+   64,
+   0,
+   32,
+   32
+  ],
+  "rock_large": [
+   96,
+   0,
+   32,
+   32
+  ],
+  "rock_small": [
+   128,
+   0,
+   32,
+   32
+  ],
+  "stump": [
+   160,
+   0,
+   32,
+   32
+  ],
+  "log": [
+   192,
+   0,
+   32,
+   32
+  ],
+  "mushrooms": [
+   0,
+   32,
+   32,
+   32
+  ],
+  "fern": [
+   32,
+   32,
+   32,
+   32
+  ],
+  "flowers_pink": [
+   64,
+   32,
+   32,
+   32
+  ],
+  "flowers_blue": [
+   96,
+   32,
+   32,
+   32
+  ],
+  "tall_grass": [
+   128,
+   32,
+   32,
+   32
+  ],
+  "tall_grass_seed": [
+   160,
+   32,
+   32,
+   32
+  ]
+ },
+ "forest_shadows.png": {
+  "shadow_tree_round": [
+   0,
+   0,
+   64,
+   16
+  ],
+  "shadow_tree_pine": [
+   64,
+   0,
+   64,
+   16
+  ],
+  "shadow_bush": [
+   128,
+   0,
+   64,
+   16
+  ],
+  "shadow_rock": [
+   192,
+   0,
+   64,
+   16
+  ],
+  "shadow_small": [
+   256,
+   0,
+   64,
+   16
+  ],
+  "shadow_log": [
+   320,
+   0,
+   64,
+   16
+  ]
+ },
+ "shadow_draw": {
+  "note": "Soft shadows are a MULTIPLY mask, not a coloured ellipse. Sheet uses cool near-black (core) and cool dark-grey (dithered rim) at alpha 0/255 \u2014 these two neutrals are mask values, not game-palette colours. In Godot: CanvasItemMaterial with Blend Mode = Multiply, drawn on the ground under the sprite (do not use modulate.a = 0.45 on a lush-green oval; that paints a stain). Multiply darkens whatever is underneath (grass stays green but darker, dirt stays brown but darker, snow goes cool blue-grey). Origin = sprite bottom-center (cx, by). Crop the 64x16 cell to its opaque bbox, then top-left = (cx - sh.width/2, by + 1 - sh.height) so the shadow sits under/behind the canopy and peeks at most 2px in front of the trunk base. Do not draw soft shadows for bushes, rocks, stump, log, fern, mushrooms or flowers \u2014 the tight contact shadow baked into the sprite is enough (a second oval reads as a halo). shadow_small is for characters only.",
+  "blend": "multiply",
+  "godot": "CanvasItemMaterial blend_mode=multiply; no extra modulate alpha needed (the mask's two grey values already give a 2-step falloff).",
+  "forward_px": 1,
+  "cell": [
+   64,
+   16
+  ],
+  "sizes": {
+   "shadow_tree_round": [
+    52,
+    6
+   ],
+   "shadow_tree_pine": [
+    38,
+    5
+   ],
+   "shadow_bush": [
+    0,
+    0
+   ],
+   "shadow_rock": [
+    0,
+    0
+   ],
+   "shadow_small": [
+    8,
+    3
+   ],
+   "shadow_log": [
+    0,
+    0
+   ]
+  },
+  "skip_draw": [
+   "shadow_bush",
+   "shadow_rock",
+   "shadow_log"
+  ],
+  "core_rgb": [
+   22,
+   24,
+   32
+  ],
+  "rim_rgb": [
+   90,
+   94,
+   108
+  ]
+ }
+}

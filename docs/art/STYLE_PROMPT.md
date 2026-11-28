@@ -63,6 +63,29 @@ Subject: a single <prop>, 3/4 top-down view, sitting on nothing, <colours>.
 ```
 Pixelize: `--height <multiple of 16 minus 1> --cell 16x16|32x32 --outline wrap`.
 
+**Terrain / ground texture (seamless 16x16 tiles)** - no base prompt (no magenta, no outline):
+```
+Seamless tileable ground texture for a cozy 16-bit pixel art farming game in the style of
+Stardew Valley / Sun Haven. Straight top-down view, flat even lighting from the top-left, no
+perspective, no vignette, no shadows from objects, no borders, no text. Clean hard square
+pixels, no anti-aliasing, no blur, warm limited palette. The whole square is filled edge to
+edge with an even pattern. Left half: <material A, evenly distributed small details, no large
+features>. Right half: <material B>. A straight vertical boundary between the two halves.
+```
+16:9, two materials per generation. Then
+`python3 tools/art/texture_tiles.py SWATCH OUTDIR --grass x0,y0,x1,y1 --dirt x0,y0,x1,y1`:
+downscale to the native grid (`--native 3.33` source px per game px), quantise to a ground ramp
+(`forest_grass`, `forest_dirt`), make a periodic BASE tile (stochastic offset blend, no averaging),
+make variants that share the BASE's outer ring (any mix tiles seamlessly), and build the 16-tile
+path autotile (mask N=1,E=2,S=4,W=8, arms cross borders at px 2-13, 1px dark dirt rim on the
+shaded side, sparse grass overhang). Place variants base-dominant (~70% base) in maps.
+Ground ramps must exclude `moss` and `green_dark`-heavy tones: moss turns lime grass olive and
+dark specks make the 16px repeat visible.
+
+**Props (multi-prop sheet)**: base prompt + "A 2x2 grid of four separate <biome> props, each
+centered in its own quadrant with lots of empty magenta space between them, none touching: ...".
+Split the sheet into quadrants, then pixelize each (`--ramp forest_props --outline wrap`).
+
 **Tree (48x80 cell)**: `--height 78 --cell 48x80`, template "Subject: a single <species> tree,
 <stage>, <season>, full canopy and trunk base visible".
 
@@ -112,3 +135,28 @@ before placing in the cell). Write fixes as `{"x,y": "palette_name"}` or `null` 
   always needs a small fix list. Bigger classes need fewer fixes.
 - Animation frames: generate each pose with the previous accepted frame attached as reference,
   same prompt, same `--height` and ramp; expect per-frame fix lists.
+
+## Target look (forest v3, described in words; third-party reference art is never used as input)
+
+Lush, saturated, cozy (Sun Haven / Stardew feel): big rounded clumpy canopies built from puffy
+leaf clusters with bright top-left highlights and deep teal-green undersides; trees and props sit
+on soft dark ground-shadow ellipses; grass is raised organic blobs of calm deep green with readable
+blade clusters (3-5px blades: light tip, mid body, dark root) separated by flat areas, a darker
+rim and blade fringe overhanging warm orange-brown dirt; paths wind; no hard 90-degree corners in any terrain
+transition. Foliage outline colour is `lush_shadow` (pixelize `--outline-color lush_shadow`),
+bark/stone keep the plum `outline`. Terrain edges are built by `tools/art/blob_autotile.py`
+(47-tile blob, analytic rounded shapes), not cut from masks.
+
+Grass blades and tall grass are hand-drawn stamps (`tools/art/grass_blades.py`), never generated
+noise. Canopies are re-toned by source luminance into the lush ramp with deep teal undersides
+(`canopy_deep`/`lush_shadow`); no warm specks inside foliage.
+
+## Seasons (every biome)
+
+Each biome ships four sheets per family with identical layouts (`{sheet}_{season}.png`).
+Summer is the only hand-tuned master; spring, fall and winter are produced by
+`tools/art/seasons.py` (per-group palette remap + interior-only extras: spring flowers, fall leaf
+litter, winter snow specks). When generating a new biome asset, generate and pixelize it once in
+its summer look and assign it a season group (`ground`, `dirt`, `deciduous`, `evergreen`, or a new
+group with its own remap). Season-specific extras (snow caps, fallen leaves) stay small, on
+interior pixels only, so tile seams and sprite rects never change between seasons.
