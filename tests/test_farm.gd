@@ -447,10 +447,11 @@ func _test_starter_crops() -> void:
 		check_eq(c.sheet_row, row[1], "%s: crops_starter.png row %s" % [id, row[1]])
 		check_eq(c.requires_adjacent_tree, row[2], "%s tree rule" % id)
 		check(c.get_days_to_mature() >= 1, "%s has growth days" % id)
-		# Art sheet has not landed: fall back to crop_basic.png / stage_frames.
-		check(not c.uses_starter_sheet(), "%s: crops_starter.png not present, fallback" % id)
-		check(c.get_active_sheet() != null, "%s: fallback sheet is crop_basic.png" % id)
-		check_eq(c.get_active_frames(), c.stage_frames, "%s: fallback uses stage_frames" % id)
+		# ART's crops_starter.png has landed: each crop draws its own row.
+		check(c.uses_starter_sheet(), "%s: uses crops_starter.png" % id)
+		check(c.get_active_sheet() != null, "%s: starter sheet loads" % id)
+		var base: int = row[1] * CropData.STARTER_SHEET_COLUMNS
+		check_eq(c.get_active_frames(), PackedInt32Array([base, base + 1, base + 2, base + 3]), "%s: frames are its row" % id)
 		covered |= c.seasons
 	check_eq(covered & 0b0111, 0b0111, "starter crops cover spring, summer and fall")
 	var berry := load("res://resources/crops/strawberry.tres") as CropData

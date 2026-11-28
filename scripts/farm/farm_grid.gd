@@ -488,8 +488,9 @@ func _draw_crop(plot: FarmPlot, rect: Rect2) -> void:
 		# Bottom-center the frame on the cell (taller crop frames grow upward).
 		var pos := Vector2(rect.position.x + (rect.size.x - region.size.x) * 0.5,
 			rect.end.y - region.size.y)
-		draw_texture_rect_region(sheet, Rect2(pos.round(), region.size), region,
-			crop.sprite_tint)
+		# The tint only tells placeholder crops apart; ART's starter sheet is drawn as is.
+		var tint := Color.WHITE if crop.uses_starter_sheet() else crop.sprite_tint
+		draw_texture_rect_region(sheet, Rect2(pos.round(), region.size), region, tint)
 		return
 	var t := float(crop.get_stage(plot.growth_days, plot.regrow_cycle)) / float(CropData.STAGE_COUNT - 1)
 	var size := lerpf(4.0, cell_size - 4.0, t)
