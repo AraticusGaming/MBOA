@@ -135,66 +135,149 @@ PROPS = [
 
 
 
-# ------------------------------------------------------------------ farm dirt (256x256 seamless field)
-# The 64px packed-earth period grids across the crop field, and flipping 4x4
-# blocks of it made straight seams (mirrors break a seamless wrap at the block
-# edge). Farm dirt is a new 256x256 (16x16 tile) field from the same approved
-# generator (`texture_tiles.packed_earth`), season-treated like the forest dirt,
-# then contrast-reduced onto closer palette colours. Place at (x % 16, y % 16).
-# No flips, no region offsets, no hand-drawn pixels. Period is 256px: the farm
-# is 640x368, so the pattern does not repeat inside the fenced field.
+# ------------------------------------------------------------------ farm dirt (calm tiles + interior pebbles)
+# Large light/dark blotches made the field look tiled. The farm dirt is a small
+# set of 16x16 tiles: a mostly uniform earth base with subtle 1-step grain, plus
+# a few small pebbles kept at least 3px inside every edge so nothing crosses a
+# border. Edges are solid body colour, so any rotation or flip still seams.
+# Placement is a seeded variant + one of the 8 dihedral transforms per cell
+# (baked as atlas columns). Fall litter and winter snow use the same margin.
 
-DIRT_PX = 256
-DIRT_TILES = DIRT_PX // 16  # 16
-DIRT_SEED = 23  # not the forest 64px seed, so the farm is not a copy of the path
-# High-contrast blotch colours -> closer palette neighbours. Applied after the
-# season pass so winter snow and fall leaf speckles stay.
-DIRT_CALM = {
-    "spring": {"earth_light": "brown_light", "earth_dark": "brown_mid", "tan": "brown_light"},
-    "summer": {"earth_light": "brown_light", "earth_dark": "brown_mid", "tan": "brown_light"},
-    "fall":   {"earth_light": "brown_light", "earth_dark": "brown_mid", "tan": "brown_light"},
-    "winter": {"brown": "brown_mid"},
+DIRT_N = 6          # variants (row): 0 is plain, 1-5 have pebbles
+DIRT_ORIENTS = 8    # columns: identity, rot 90/180/270, and those flipped
+DIRT_SEED = 23
+DIRT_MARGIN = 3     # pebbles, grain, litter and snow stay in [3, 12]
+DIRT_BODY = {"spring": "earth", "summer": "earth", "fall": "earth", "winter": "brown_mid"}
+# 1-step grain on the body (never earth_light / earth_dark: those were the blotches).
+DIRT_GRAIN = {
+    "spring": ("brown_mid", "brown_light"),
+    "summer": ("brown_mid", "brown_light"),
+    "fall":   ("brown_mid", "brown_light"),
+    "winter": ("brown", "brown"),
 }
+# 1-3px pebbles from the packed-earth stamps (warm brown + a grey stone),
+# 2-tone body with a tiny highlight. All offsets fit inside a 3px margin.
+DIRT_PEBBLES = (
+    ((0, 0, "earth_dark"), (1, 0, "earth_dark"), (1, -1, "tan")),
+    ((0, 0, "earth_dark"), (1, 0, "tan")),
+    ((0, 0, "earth_dark"), (0, -1, "tan")),
+    ((0, 0, "brown"), (1, 0, "brown_mid"), (0, -1, "brown_light")),
+    ((0, 0, "brown"), (1, -1, "brown_light")),
+    ((0, 0, "stone_dark"), (1, 0, "stone"), (1, -1, "stone_light")),
+    ((0, 0, "stone"), (0, -1, "stone_light")),
+    ((0, 0, "earth_dark"),),
+)
+DIRT_SNOW = (
+    ((0, 0, "snow"), (1, 0, "snow_shade")),
+    ((0, 0, "snow"), (0, 1, "snow_shade")),
+    ((0, 0, "snow"),),
+)
 
 
-def _dirt_idx(season):
-    """256x256 palette-index field, periodic, same look as forest packed earth."""
-    # Area is 16x the 64px field: scale pebbles and cracks so the density matches.
-    f = tt.packed_earth(DIRT_PX, DIRT_PX, seed=DIRT_SEED, n_pebbles=32, n_cracks=16)
+def _in_margin(x, y, dx=0, dy=0):
+    return DIRT_MARGIN <= x + dx <= 15 - DIRT_MARGIN and DIRT_MARGIN <= y + dy <= 15 - DIRT_MARGIN
+
+
+def _pebble_ok(x, y, stamp):
+    return all(_in_margin(x, y, dx, dy) for dx, dy, _ in stamp)
+
+
+def _stamp(tile, x, y, stamp):
+    for dx, dy, c in stamp:
+        tile[y + dy, x + dx] = IDX[c]
+
+
+def _dirt_variant(season, variant):
+    """One 16x16 base tile (identity orientation) for `season` and variant 0..5."""
+    body = IDX[DIRT_BODY[season]]
+    tile = np.full((16, 16), body, int)
+    rng = np.random.default_rng(DIRT_SEED * 100 + variant * 10 + (SEASONS.index(season) + 1))
+    # Subtle interior grain (1-step palette, never on the 3px edge).
+    dark, light = (IDX[n] for n in DIRT_GRAIN[season])
+    for y in range(DIRT_MARGIN, 16 - DIRT_MARGIN):
+        for x in range(DIRT_MARGIN, 16 - DIRT_MARGIN):
+            r = rng.random()
+            if r < 0.03:
+                tile[y, x] = dark
+            elif r < 0.04:
+                tile[y, x] = light
+    # Variant 0 stays plain (grain only). Others get 1-3 interior pebbles.
+    # Prefer the 2-3px stamps so rocks read at 1x; skip the 1px-only stamp as a solo rock.
+    n_pebbles = 0 if variant == 0 else [0, 1, 2, 2, 3, 2][variant]
+    placed = []
+    tries = 0
+    while len(placed) < n_pebbles and tries < 80:
+        tries += 1
+        stamps = DIRT_PEBBLES if n_pebbles > 1 else DIRT_PEBBLES[:-1]
+        stamp = stamps[int(rng.integers(0, len(stamps)))]
+        x, y = int(rng.integers(0, 16)), int(rng.integers(0, 16))
+        if not _pebble_ok(x, y, stamp):
+            continue
+        cells = [(x + dx, y + dy) for dx, dy, _ in stamp]
+        if any(min(abs(cx - px) + abs(cy - py) for px, py in placed) < 4 for cx, cy in cells) if placed else False:
+            continue
+        _stamp(tile, x, y, stamp)
+        placed.extend(cells)
     if season == "fall":
-        f = v5.stamp_interior(f, v5.LEAVES, 0.03, 77,
-                              ok=lambda v: v in (IDX["earth"], IDX["earth_light"]), wrap=True)
+        # Leaf litter, same stamps as the forest dirt, kept inside the margin.
+        tile = v5.stamp_interior(tile, v5.LEAVES, 0.05, 77 + variant,
+                                 lo=DIRT_MARGIN, hi=15 - DIRT_MARGIN,
+                                 ok=lambda v: v == body, wrap=False)
     if season == "winter":
-        snow = f == IDX["earth_light"]
-        g = snow.copy()
-        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            g |= np.roll(np.roll(snow, dy, 0), dx, 1)
-        snow = g
-        for cells in v5._components_wrap(snow):
-            if len(cells) < 12:
-                for y, x in cells:
-                    snow[y, x] = False
-        f = sa.remap(f, v5.DIRT_MAP["winter"])
-        f[(f == IDX["snow"]) & ~snow] = IDX["brown_mid"]
-        stone = np.isin(f, [IDX["stone_light"], IDX["stone_dark"], IDX["stone"]])
-        f[snow & ~stone] = IDX["snow"]
-        edge = snow & ~(np.roll(snow, 1, 0) & np.roll(snow, -1, 0) & np.roll(snow, 1, 1) & np.roll(snow, -1, 1))
-        f[edge & ~stone] = IDX["snow_shade"]
-    for src, dst in DIRT_CALM[season].items():
-        f[f == IDX[src]] = IDX[dst]
-    return f
+        # Tiny snow flecks + a cap on the top pixel of each pebble; no big patches.
+        pebble = {IDX[n] for n in ("earth_dark", "tan", "brown", "brown_mid", "brown_light",
+                                   "stone", "stone_dark", "stone_light")}
+        peb = [(x, y) for y in range(16) for x in range(16) if tile[y, x] in pebble]
+        if peb:
+            # snow cap just above the top-most pebble pixel; the rock stays visible
+            tx, ty = min(peb, key=lambda p: (p[1], p[0]))
+            if ty - 1 >= DIRT_MARGIN:
+                tile[ty - 1, tx] = IDX["snow"]
+            elif _in_margin(tx, ty):
+                tile[ty, tx] = IDX["snow"]
+        n_fleck = 0 if variant == 0 else 1
+        tries = 0
+        while n_fleck > 0 and tries < 40:
+            tries += 1
+            stamp = DIRT_SNOW[int(rng.integers(0, len(DIRT_SNOW)))]
+            x, y = int(rng.integers(0, 16)), int(rng.integers(0, 16))
+            if not _pebble_ok(x, y, stamp):
+                continue
+            if any(tile[y + dy, x + dx] in pebble for dx, dy, _ in stamp):
+                continue
+            _stamp(tile, x, y, stamp)
+            n_fleck -= 1
+    # Re-assert the edge is solid body (rotation-safe seams).
+    tile[:DIRT_MARGIN, :] = body
+    tile[-DIRT_MARGIN:, :] = body
+    tile[:, :DIRT_MARGIN] = body
+    tile[:, -DIRT_MARGIN:] = body
+    return tile
+
+
+def _d4(tile, i):
+    """The 8 dihedral orientations: 0-3 are rotations, 4-7 are those of a horizontal flip."""
+    t = np.fliplr(tile) if i >= 4 else tile
+    return np.rot90(t, i % 4)
 
 
 def dirt_atlases():
-    """Write farm_dirt_{season}.png (256x256, 16x16 tiles, seamless)."""
+    """Write farm_dirt_{season}.png: 8 orientation columns x 6 variant rows."""
     tdir = ROOT / "assets/tilesets"
     for season in SEASONS:
-        v3.to_rgba(_dirt_idx(season)).save(tdir / f"farm_dirt_{season}.png")
+        sheet = np.full((DIRT_N * 16, DIRT_ORIENTS * 16), IDX[DIRT_BODY[season]], int)
+        for v in range(DIRT_N):
+            base = _dirt_variant(season, v)
+            for o in range(DIRT_ORIENTS):
+                sheet[v * 16:(v + 1) * 16, o * 16:(o + 1) * 16] = _d4(base, o)
+        v3.to_rgba(sheet).save(tdir / f"farm_dirt_{season}.png")
 
 
 def dirt_cell(x, y):
-    """Atlas [col, row] in farm_dirt_*.png: the 16x16 period, no flips."""
-    return [x % DIRT_TILES, y % DIRT_TILES]
+    """Atlas [col, row] = [orientation, variant], seeded and deterministic."""
+    variant = int(gm._h(x, y, DIRT_SEED) * DIRT_N) % DIRT_N
+    orient = int(gm._h(x, y, DIRT_SEED + 9) * DIRT_ORIENTS) % DIRT_ORIENTS
+    return [orient, variant]
 
 
 def bake(rows, prefabs):

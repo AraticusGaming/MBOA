@@ -113,10 +113,11 @@ with the Clock's season.
   gates; barn, nursery, bed, Assessment door, pens, spawn. Untilled plots now draw nothing
   (`farm_tile_mapping_grassland.tres`, `draw_empty = false`) so the grassland dirt shows; tilled /
   watered soil still uses `farm_tiles.png`.
-* Ground dirt is `assets/tilesets/farm_dirt_{season}.png`: a 256x256 seamless packed-earth field
-  from the same generator as the forest dirt (`texture_tiles.packed_earth`), season-treated the
-  same way, then contrast-reduced (tan/dark blotches pulled toward the body colour). Place at
-  `dirt.tiles[y%16][x%16]`. No flips — a 256px period does not repeat inside the field.
+* Ground dirt is `assets/tilesets/farm_dirt_{season}.png`: six 16x16 tiles (one plain, five with
+  1-3 small interior pebbles) on a calm earth base with subtle 1-step grain. Pebbles, grain,
+  fall litter and winter snow stay at least 3px inside every edge, so the solid body-coloured
+  rim seams under any rotation or flip. The baker picks a variant and one of 8 orientations
+  per cell (atlas column = orientation, row = variant), seeded and deterministic.
 * Roads are 2 cells wide where they fit and are painted by the map. `Farm/Decor` keeps its original
   path data (it still cuts the fence gaps) with `draw_paths = false`.
 * Border: forest grass with the blend ring on every edge, tree clusters on it.
