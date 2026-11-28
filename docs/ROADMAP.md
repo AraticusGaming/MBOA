@@ -67,8 +67,14 @@ Test creature: the Cinderkin (`docs/creatures/cinderkin.md`). Slice simplificati
 ## Biomes in the game (branch feature/forest-biome)
 - [x] `BiomeMap` paints any biome built with ART's season-sheet layout (`docs/art/FOREST_BIOME.md`): packed-earth ground period, 47-tile grass blob with A-D edge variants, shade overlay, macro corners, trees and scattered props (y-sorted with the player, solid trunks/rocks), multiply tree shadows (`resources/shaders/multiply_mask.gdshader`), season swap from the clock (Cody)
 - [x] Woodland Assessment room uses the forest biome (`resources/biomes/woodland_forest.tres`: hand-drawn grass/path map, placed trees, seeded props) (Cody)
-- [ ] Grasslands biome (ART in progress; a new layout `.tres` with `art = "grasslands"` should be all the code it needs)
+- [x] Grassland biome sheets (ART, merged): meadow, tall grass, pond, apple tree and calm props, four seasons (`docs/art/GRASSLAND_BIOME.md`)
 - [ ] Creature sprites for moss_bun, blue_jay, bramble_cub in the room (still coloured boxes); exit stone art
+
+## Farm rebuild (planned, see `docs/FARM_REBUILD.md`)
+Rebuild the one-screen farm as one fully open Stardew-style farm on the grassland look: 80×64 tiles, house (log cabin) top-right with the shipping bin beside it, a small cleared patch near the house, a big open **dirt** field (all dirt plantable; only a few decorative grass patches, which are not tillable) covered in a heavy mix of clearable plants and shrubs plus rocks, stumps, logs and trees. Two ponds toward the south, a forest border and exits on the east, south and north edges. No locked zones and no unlock system. The player places their own fences; only the pasture comes pre-fenced. Barn is rough-cut timber, nursery matches. Shipping bin only (the placeholder shop counter stays until a seed source replaces it). Habitat layout is on hold; the Woodland pen is off the farm for now (hidden or removed from `farm.tscn`, not deleted from the repo). Use the earlier oak / pine / birch / maple trees and `tree_stages.png` for planted trees, not the newer biome tree sheets.
+- [x] Plan (`docs/FARM_REBUILD.md`, rewritten 2026-11-28 for the open farm; updated the same day: no Woodland pen, dirt field, higher plant debris)
+- [ ] ART: re-bake the 80×64 dirt field with a few grass patches; log cabin, rough-timber barn, nursery, shipping bin, placeable fence and gate set, plant-heavy debris set; keep the earlier trees (branch `art/farm-rebuild`, already has the grassland ground, forest ring, woodland trees and scatter)
+- [ ] Cody: remove zones, hide or remove the Woodland pen from the farm scene, farm-wide grid with a dirt-cell tillable mask, debris objects with tool clearing, drops and weed regrowth, placeable fences and gates, pre-fenced pasture, layout wiring, save v2 migration, tests (branch `feature/farm-rebuild`)
 
 ## Conventions
 - Data in `resources/` as `.tres`; logic in `scripts/`; undecided numbers live in config resources, never hard-coded.
