@@ -60,15 +60,16 @@ func can_add(id: StringName, amount: int = 1) -> bool:
 ## Adds up to `amount` of `id`: tops up existing stacks first, then fills empty
 ## slots. Returns how many were added (less than amount when full; unknown
 ## items add nothing).
-func add(id: StringName, amount: int = 1) -> int:
+func add(id: StringName, amount: int = 1, dry_days: int = 0) -> int:
 	var item := catalog.get_item(id)
 	if item == null or amount <= 0:
 		return 0
 	var left := amount
+	var age := maxi(dry_days, 0)
 	for s in slots:
 		if left <= 0:
 			break
-		if s and s.id == id and s.count < item.max_stack:
+		if s and s.id == id and s.count < item.max_stack and int(s.get("dry_days", 0)) == age:
 			var n := mini(item.max_stack - s.count, left)
 			s.count += n
 			left -= n
@@ -77,7 +78,10 @@ func add(id: StringName, amount: int = 1) -> int:
 			break
 		if slots[i] == null:
 			var n := mini(item.max_stack, left)
-			slots[i] = {"id": id, "count": n}
+			var slot := {"id": id, "count": n}
+			if item.dries_in_inventory() or age > 0:
+				slot["dry_days"] = age
+			slots[i] = slot
 			left -= n
 	if left != amount:
 		changed.emit()
@@ -123,7 +127,13 @@ func clear() -> void:
 func to_array() -> Array:
 	var arr: Array = []
 	for s in slots:
-		arr.append({"id": String(s.id), "count": s.count} if s else null)
+		if s:
+			var d := {"id": String(s.id), "count": s.count}
+			if int(s.get("dry_days", 0)) > 0:
+				d["dry_days"] = int(s.dry_days)
+			arr.append(d)
+		else:
+			arr.append(null)
 	return arr
 
 
@@ -135,5 +145,37 @@ func from_array(arr: Array) -> void:
 		var d = arr[i]
 		if d is Dictionary and catalog.has_item(StringName(d.get("id", ""))) \
 				and int(d.get("count", 0)) > 0:
-			slots[i] = {"id": StringName(d.id), "count": int(d.count)}
+			var slot := {"id": StringName(d.id), "count": int(d.count)}
+			if int(d.get("dry_days", 0)) > 0:
+				slot["dry_days"] = int(d.dry_days)
+			slots[i] = slot
 	changed.emit()
+
+
+## Advances drying items by one day rollover. Stacks that reach days_to_dry
+## become dries_into (same counts; leftover is lost if the bag is full).
+## Returns how many items converted.
+func tick_drying() -> int:
+	var conversions: Array = []
+	var aged := false
+	for i in slots.size():
+		var s = slots[i]
+		if s == null:
+			continue
+		var item := catalog.get_item(s.id)
+		if item == null or not item.dries_in_inventory():
+			continue
+		var days := int(s.get("dry_days", 0)) + 1
+		if days >= item.days_to_dry:
+			conversions.append({"count": s.count, "dest": item.dries_into})
+			slots[i] = null
+			aged = true
+		else:
+			s.dry_days = days
+			aged = true
+	var converted := 0
+	for c in conversions:
+		converted += add(c.dest, c.count)
+	if aged and conversions.is_empty():
+		changed.emit()
+	return converted

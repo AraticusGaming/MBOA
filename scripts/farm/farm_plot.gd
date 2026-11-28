@@ -11,6 +11,9 @@ var crop_id: StringName = &""
 var growth_days: int = 0
 ## Watered today. Reset at the start of every new day.
 var watered: bool = false
+## True after a harvest of a crop that can regrow: growth_days counts toward
+## CropData.regrow_days and the sprite stays on the growing stage until ripe.
+var regrow_cycle: bool = false
 ## Tree standing on this cell (null = none).
 var tree: FarmTree = null
 ## Obstacle on this cell (ObstacleData id, &"" = none) and hits it has taken.
@@ -38,6 +41,7 @@ func is_blocked() -> bool:
 func clear_crop() -> void:
 	crop_id = &""
 	growth_days = 0
+	regrow_cycle = false
 
 
 func to_dict() -> Dictionary:
@@ -46,6 +50,7 @@ func to_dict() -> Dictionary:
 		"crop_id": String(crop_id),
 		"growth_days": growth_days,
 		"watered": watered,
+		"regrow_cycle": regrow_cycle,
 		"tree": tree.to_dict() if tree else null,
 		"obstacle": {"id": String(obstacle_id), "hits": obstacle_hits} if has_obstacle() else null,
 	}
@@ -57,6 +62,7 @@ static func from_dict(data: Dictionary) -> FarmPlot:
 	p.crop_id = StringName(data.get("crop_id", ""))
 	p.growth_days = int(data.get("growth_days", 0))
 	p.watered = bool(data.get("watered", false))
+	p.regrow_cycle = bool(data.get("regrow_cycle", false))
 	var tree_data = data.get("tree")
 	if tree_data is Dictionary:
 		p.tree = FarmTree.from_dict(tree_data)
