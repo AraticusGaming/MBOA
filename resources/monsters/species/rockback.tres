@@ -9,6 +9,7 @@ id = &"rockback"
 display_name = "Rockback"
 family = 4
 modifier = &"earth"
+base_species_id = &"frog"
 biomes = PackedInt32Array(2, 3)
 wild_catchable = true
 favorite_food_id = &"snouter_roe"

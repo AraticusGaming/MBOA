@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BreedingConfig" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/breeding_config.gd" id="1_cfg"]
+[ext_resource type="Resource" path="res://resources/monsters/family_grid.tres" id="2_grid"]
+[ext_resource type="Script" path="res://scripts/creatures/breeding_recipe.gd" id="3_recipe"]
+[ext_resource type="Resource" path="res://resources/monsters/recipes/cinderkin_fire.tres" id="4_cinderkin"]
+[ext_resource type="Resource" path="res://resources/monsters/recipes/rockback_earth.tres" id="5_rockback"]
+
+[resource]
+script = ExtResource("1_cfg")
+require_opposite_gender = true
+require_star = true
+forbid_parent_child = true
+stat_bonus_by_letter = {"A": 4, "B": 2, "C": 1, "D": 0, "S": 5}
+default_reproduction = 0
+default_incubation_days = 3
+default_gestation_days = 3
+default_offspring_count = 1
+offspring_start_bond = 25.0
+nursery_slots = 2
+modifier_items = {}
+family_grid = ExtResource("2_grid")
+recipes = Array[ExtResource("3_recipe")]([ExtResource("4_cinderkin"), ExtResource("5_rockback")])
+empty_cell_uses_pedigree = true

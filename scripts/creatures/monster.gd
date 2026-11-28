@@ -19,10 +19,15 @@ var nickname: String = ""
 var gender: int = Gender.FEMALE
 ## Base stats by STAT_KEYS key.
 var stats: Dictionary = {"hp": 1, "str": 1, "def": 1, "int": 1, "spd": 1}
+## GDD "Stat inheritance": the bonus a bred monster got from its second
+## parent, per stat. Battle stats only; never inherited ({} = none).
+var bonus_stats: Dictionary = {}
 ## Bond bar 0-100 (%).
 var bond: float = 0.0
 var favorite_food_id: StringName = &""
-## Parentage only (GDD): up to two {uid, species_id} records, [] = wild.
+## Parentage only (GDD): [] = wild, else two records
+## {uid, species, role ("pedigree" / "partner"), base (that parent's base
+## species, used to find a modifier monster's base species)}.
 var parents: Array = []
 ## Skill ids (GDD: skills; none defined yet).
 var skills: Array = []
@@ -65,6 +70,16 @@ func get_bands() -> StatLetterBands:
 
 func get_stat(key: String) -> int:
 	return int(stats.get(key, 0))
+
+
+## Base stat + breeding bonus (GDD: "only shows in the baby's battle stats").
+## Leveling up will add to this later.
+func get_battle_stat(key: String) -> int:
+	return get_stat(key) + int(bonus_stats.get(key, 0))
+
+
+func get_bonus(key: String) -> int:
+	return int(bonus_stats.get(key, 0))
 
 
 ## GDD: each stat has its own letter.
@@ -115,6 +130,42 @@ func is_wild_caught() -> bool:
 	return parents.is_empty()
 
 
+## The parentage record for `role` ("pedigree" / "partner"); {} if none.
+## Old records without a role count as pedigree first, partner second.
+func get_parent_record(role: String) -> Dictionary:
+	for i in parents.size():
+		var rec = parents[i]
+		if rec is Dictionary:
+			var r := String(rec.get("role", ""))
+			if r == role or (r == "" and ((role == "pedigree" and i == 0) or (role == "partner" and i == 1))):
+				return rec
+	return {}
+
+
+func get_parent_uids() -> Array:
+	var out: Array = []
+	for rec in parents:
+		if rec is Dictionary and String(rec.get("uid", "")) != "":
+			out.append(String(rec.uid))
+	return out
+
+
+## True if this monster is a parent of `child` (GDD: a parent and its
+## offspring can't be bred together).
+func is_parent_of(child: RefCounted) -> bool:
+	return child != null and uid != "" and child.get_parent_uids().has(uid)
+
+
+## Siblings share a parent (GDD: siblings can be bred).
+func is_sibling_of(other: RefCounted) -> bool:
+	if other == null or other == self:
+		return false
+	for u in get_parent_uids():
+		if other.get_parent_uids().has(u):
+			return true
+	return false
+
+
 func to_dict() -> Dictionary:
 	return {
 		"uid": uid,
@@ -122,6 +173,7 @@ func to_dict() -> Dictionary:
 		"nickname": nickname,
 		"gender": gender,
 		"stats": stats.duplicate(),
+		"bonus_stats": bonus_stats.duplicate(),
 		"bond": bond,
 		"favorite_food": String(favorite_food_id),
 		"parents": parents.duplicate(true),
@@ -146,6 +198,10 @@ static func from_dict(d: Dictionary) -> Monster:
 	var st: Dictionary = d.get("stats", {})
 	for k in STAT_KEYS:
 		m.stats[k] = int(st.get(k, 1))
+	var bonus: Dictionary = d.get("bonus_stats", {})
+	for k in bonus:
+		if STAT_KEYS.has(String(k)) and int(bonus[k]) != 0:
+			m.bonus_stats[String(k)] = int(bonus[k])
 	m.bond = float(d.get("bond", 0.0))
 	m.favorite_food_id = StringName(String(d.get("favorite_food", "")))
 	m.parents = (d.get("parents", []) as Array).duplicate(true)

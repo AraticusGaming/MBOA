@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SpeciesCatalog" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="SpeciesCatalog" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/creatures/species_catalog.gd" id="1_catalog"]
 [ext_resource type="Script" path="res://scripts/creatures/species_data.gd" id="2_species"]
@@ -10,6 +10,9 @@
 [ext_resource type="Resource" path="res://resources/monsters/species/jumping_spider.tres" id="8_jumping_spider"]
 [ext_resource type="Resource" path="res://resources/monsters/species/praying_mantis.tres" id="9_praying_mantis"]
 
+[ext_resource type="Resource" path="res://resources/monsters/species/chipmunk.tres" id="10_chipmunk"]
+[ext_resource type="Resource" path="res://resources/monsters/species/frog.tres" id="11_frog"]
+
 [resource]
 script = ExtResource("1_catalog")
-species = Array[ExtResource("2_species")]([ExtResource("3_cinderkin"), ExtResource("4_rockback"), ExtResource("5_robin"), ExtResource("6_crow"), ExtResource("7_blue_jay"), ExtResource("8_jumping_spider"), ExtResource("9_praying_mantis")])
+species = Array[ExtResource("2_species")]([ExtResource("3_cinderkin"), ExtResource("4_rockback"), ExtResource("5_robin"), ExtResource("6_crow"), ExtResource("7_blue_jay"), ExtResource("8_jumping_spider"), ExtResource("9_praying_mantis"), ExtResource("10_chipmunk"), ExtResource("11_frog")])

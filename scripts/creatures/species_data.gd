@@ -23,6 +23,12 @@ const BIOME_IDS: PackedStringArray = ["meadowlands", "woodland", "marsh", "lake_
 ## Breeding modifier this species is the result of (&"" = base species), e.g.
 ## &"fire" (Cinderkin), &"earth" (Rockback).
 @export var modifier: StringName = &""
+## For a modifier-result species: the plain species it passes on when bred
+## (GDD: found from the stored parentage; this is the fallback for one caught
+## in the wild, which has none). &"" = itself.
+@export var base_species_id: StringName = &""
+## Per-species breeding overrides (null = BreedingConfig defaults).
+@export var breeding: BreedingProfile
 ## Biomes where it lives in the wild (Biome values).
 @export var biomes: PackedInt32Array = PackedInt32Array()
 ## Can be caught in the wild (Assessment, traps), not only bred.
