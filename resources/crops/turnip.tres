@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/farm/crop_data.gd" id="1_crop"]
 [ext_resource type="Texture2D" path="res://assets/sprites/crop_basic.png" id="2_sheet"]
 
+; Parked (not in the starter set): removed from the seed shop, starting kit and Angie gift. File kept so leftover items and saves still work.
 [resource]
 script = ExtResource("1_crop")
 id = &"turnip"

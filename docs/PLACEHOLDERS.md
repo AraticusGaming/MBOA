@@ -14,7 +14,7 @@ Rulings from Ledan (Stardew-style), awaiting the user's confirmation, are marked
 | Movement at 0 stamina (confirmed) | 50% | `resources/energy_config.tres` `exhausted_speed_multiplier` |
 | Tired and exhausted slowdowns don't stack; use the worse (minimum) multiplier (confirmed) | min(0.75, 0.5) | `scripts/farm/player.gd` `get_current_speed()` |
 | Tired (midnight) movement | 75% | `scenes/world/player.tscn` / `player.gd` `tired_speed_multiplier` |
-| Eating refills by food (rule confirmed); per-food values | Turnip 15, Carrot 20, Tomato 25, Pumpkin 40, Placeholder Crop 10 | `resources/items/*.tres` `stamina_refill` |
+| Eating refills by food (rule confirmed); per-food values | Carrot 20, Strawberry 15, Potato 25, Cabbage 20, Placeholder Crop 10; parked Turnip 15, Tomato 25, Pumpkin 40 | `resources/items/*.tres` `stamina_refill` |
 | Fallback refill for food without a value | 25 | `resources/energy_config.tres` `eat_stamina_refill` |
 | Hot spring refills at a steady rate (rule confirmed); rate | 5 stamina per real second | `energy_config.tres` `hot_spring_stamina_per_second`, `PlayerState.soak_in_hot_spring(delta)` |
 | Health outside battle (on hold, off the critical path) | stub (no effect) | `PlayerState.damage()/heal()` |
@@ -34,14 +34,18 @@ Rulings from Ledan (Stardew-style), awaiting the user's confirmation, are marked
 | Stone item | dropped by rocks | `resources/obstacles/rock.tres` `drop_item_id` |
 
 ## Crops
+The starter set is a user ruling: exactly five crops (Waxweed, Carrot, Strawberry, Potato, Cabbage), each with four stages (seed, sprout, growing, ripe). Seasons, days per stage, prices and regrow days below are **not GDD, placeholder** unless a DECISIONS ruling is noted.
+
 | Item | Value | Where |
 |------|-------|-------|
-| Crop list **(Ledan)** | Turnip (spring), Carrot (spring+fall), Tomato (summer), Pumpkin (fall), Placeholder Crop (all seasons, test/dev crop); no winter crop (Stardew) | `resources/crops/*.tres` |
-| Days per growth stage **(Ledan)** | Turnip 1/1/2, Carrot 1/2/1, Tomato 2/2/2, Pumpkin 2/3/3, Placeholder 1/1/1 | `stage_days` |
-| Crop sprites | all share `crop_basic.png`, tinted per crop | `sprite_tint` |
+| Starter crop list (user ruling) | Wet Waxweed (spring+summer+fall), Carrot (spring+fall), Strawberry (spring, regrows), Potato (spring+summer), Cabbage (summer+fall); Placeholder Crop (all seasons, test/dev); no winter crop (Stardew) | `resources/crops/*.tres` |
+| Parked crops (user ruling: out of the shop, starting kit and Angie gift; files kept) | Turnip (spring), Tomato (summer), Pumpkin (fall) | `resources/crops/{turnip,tomato,pumpkin}.tres` and their items/seeds |
+| Days per growth stage | Wet Waxweed 2/2/2, Carrot 1/2/1, Strawberry 2/2/2 then regrow 3, Potato 1/2/2, Cabbage 2/2/2; parked Turnip 1/1/2, Tomato 2/2/2, Pumpkin 2/3/3; Placeholder 1/1/1 | `stage_days`, `regrow_days` |
+| Strawberry regrow | after harvest the plot stays planted on the growing stage and ripens again in `regrow_days` watered days | `CropData.regrow_days`, `FarmPlot.regrow_cycle` |
+| Crop sprites | tinted `crop_basic.png` until ART's `assets/sprites/crops_starter.png` lands (one row per starter crop, 4 columns, 16x16). Row order: 0 Wet Waxweed, 1 Carrot, 2 Strawberry, 3 Potato, 4 Cabbage. `CropData.sheet_row` + fallback when the file is missing. | `sheet_row`, `get_active_sheet()` |
 | Wet Waxweed (Cinderkin food; farmable near trees: user ruling) | spring/summer/fall, 2/2/2 days | `resources/crops/wet_waxweed.tres` |
 | "Near trees" for Wet Waxweed | a sapling, grown tree or stump within 1 cell (8 neighbours); checked at planting only, felling the tree later doesn't kill it | `CropData.requires_adjacent_tree`, `tree_search_radius`, `min_tree_stage`; `FarmGrid.meets_placement()` |
-| Wet Waxweed "must be transported wet" (lore) | not modelled; the item is always wet | - |
+| Wet Waxweed dries in inventory (green when moist, dries to dark red; dried is extremely flammable) | harvested wet; after 3 day rollovers becomes Dried Waxweed (`flammable` flag only, no fire mechanics) | `ItemData.dries_into`, `days_to_dry`, `flammable`; `Inventory.tick_drying()` |
 | Out-of-season crops die at the season change (rule confirmed) | on; the plot goes back to tilled soil (no dead-crop object) | `FarmGrid.kill_out_of_season_crops` |
 
 ## Coins, items and inventory
@@ -51,7 +55,7 @@ and the inventory rules below are placeholders.
 | Item | Value | Where |
 |------|-------|-------|
 | Starting Coins (new game) | 500 | `resources/economy_config.tres` `starting_coins` |
-| Starting items (new game) | 10 Turnip Seeds | `economy_config.tres` `starting_items` |
+| Starting items (new game) | 10 Carrot Seeds | `economy_config.tres` `starting_items` |
 | Inventory size | 24 slots | `economy_config.tres` `inventory_slots` |
 | Max stack | 99 per slot (all items) | `resources/items/*.tres` `max_stack` |
 | Hotbar | tools in keys 1-4, then the first 5 inventory slots in keys 5-9 | `economy_config.tres` `hotbar_item_slots`, `Player.hotbar_item_slots` |
@@ -64,17 +68,24 @@ and the inventory rules below are placeholders.
 ### Prices (Coins)
 | Item | Buy | Sell |
 |------|-----|------|
-| Turnip Seeds | 20 | 10 |
-| Carrot Seeds | 30 | 15 |
-| Tomato Seeds | 50 | 25 |
-| Pumpkin Seeds | 100 | 50 |
-| Turnip | - | 35 |
-| Carrot | - | 45 |
-| Tomato | - | 60 |
-| Pumpkin | - | 140 |
-| Placeholder Crop | - | 10 |
 | Waxweed Starter (plants Wet Waxweed) | 40 | 20 |
+| Carrot Seeds | 30 | 15 |
+| Strawberry Seeds | 80 | 40 |
+| Potato Seeds | 40 | 20 |
+| Cabbage Seeds | 50 | 25 |
 | Wet Waxweed | - | 50 (not eaten by the player) |
+| Dried Waxweed | - | 55 (flammable flag only) |
+| Carrot | - | 45 |
+| Strawberry | - | 50 |
+| Potato | - | 55 |
+| Cabbage | - | 70 |
+| Placeholder Crop | - | 10 |
+| Turnip Seeds (parked) | 20 | 10 |
+| Tomato Seeds (parked) | 50 | 25 |
+| Pumpkin Seeds (parked) | 100 | 50 |
+| Turnip (parked) | - | 35 |
+| Tomato (parked) | - | 60 |
+| Pumpkin (parked) | - | 140 |
 | Wood | - | 2 |
 | Stone | - | 2 |
 
@@ -83,7 +94,7 @@ and the inventory rules below are placeholders.
 |------|-------|-------|
 | Seed shop location | a counter with a placeholder shopkeeper on the farm (top right); no town yet | `scenes/world/shop_counter.tscn`, `scenes/farm/farm.tscn` |
 | Shopkeeper identity | unnamed placeholder (the GDD/VILLAGERS don't assign the seed shop yet) | `ShopCounter._draw()` |
-| Stock | the four seeds plus Waxweed Starter; only seeds that grow in the current season (Stardew-style) | `resources/shop/seed_shop.tres` `stock`, `seasonal_seeds` |
+| Stock | the five starter seeds only (Waxweed Starter, Carrot, Strawberry, Potato, Cabbage); parked pumpkin/tomato/turnip seeds are omitted; only seeds that grow in the current season (Stardew-style) | `resources/shop/seed_shop.tres` `stock`, `seasonal_seeds` |
 | Selling | instant sale at the shop window (no shipping bin / overnight payout yet) | `ShopData.buys_from_player`, `Shop.sell_slot()` |
 | Time pauses while the shop window is open | Stardew rule | `ShopUI` (`Clock.pause(&"shop")`) |
 | Shop hours / closed days | none (always open) | - |
@@ -99,7 +110,7 @@ follow `docs/creatures/cinderkin.md` and its rulings (Woodland, Wet Waxweed, wil
 | Species list | Cinderkin (test creature), Rockback, Robin, Crow, Blue Jay (GDD bird examples), Jumping Spider, Praying Mantis (GDD concepts) | `resources/monsters/species/*.tres`, `species_catalog.tres` |
 | Biomes per species (except Cinderkin) | Crow, Blue Jay, Jumping Spider: Woodland; Robin, Praying Mantis: Meadowlands; Rockback: Marsh + Lake and Coast | `SpeciesData.biomes` |
 | Favorite foods (except Cinderkin, Rockback) | a farm crop each | `SpeciesData.favorite_food_id` |
-| Favorite crop per season | farm crops; none in winter (no winter crops yet) | `SpeciesData.favorite_crops` |
+| Favorite crop per season | remapped off parked Turnip/Tomato/Pumpkin onto the starter set so Angie's gift never hands parked seeds; none in winter (no winter crops yet) | `SpeciesData.favorite_crops` |
 | Stat ranges | all five stats 1-20 (only the 1-20 bands are decided) | `SpeciesData.stat_bands` |
 | Snouter Roe item | exists for Rockback; not sold or buyable yet | `resources/items/snouter_roe.tres` |
 | Stat roll for a rank | letters = rank +/- 1 (re-rolled until they average to the rank), values uniform in each letter's band | `MonsterConfig.letter_spread`, `MonsterFactory` |

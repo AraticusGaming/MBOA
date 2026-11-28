@@ -162,6 +162,21 @@ Tiles 0-7 and 13-18 are fully opaque ground tiles; 8-12 and 24-55 belong on a la
   so the character's feet align to a 16x16 tile when offset by (0, -16).
 - Placeholder only; male/female variants will come later with the same layout.
 
+## assets/sprites/crops_starter.png (planned, 64x80, 16x16 frames, 4 columns x 5 rows)
+ART is drawing this on `art/starter-crops`. One row per starter crop, four stage columns
+(0 seed, 1 sprout, 2 growing, 3 ripe). Transparent background; same bottom-center draw as
+`crop_basic.png`. Until the file is on main, CropData falls back to tinted `crop_basic.png`.
+Do not merge the art branch into `feature/starter-crops`; dropping the png in at this path
+is enough. Suggested row order (set as `CropData.sheet_row`):
+
+| row | crop |
+|----:|------|
+| 0 | Wet Waxweed |
+| 1 | Carrot |
+| 2 | Strawberry |
+| 3 | Potato |
+| 4 | Cabbage |
+
 ## assets/sprites/crop_basic.png (64x16, 16x16 frames, 4 columns x 1 row)
 | frame | stage |
 |------:|-------|
@@ -239,7 +254,7 @@ Bust/face view, transparent background; frame it with the dialogue/UI box like t
   `walk_<dir>` (cols 4-7, 8 fps), AnimatedSprite2D offset (0, -16), origin = feet.
 - cinderkin.png -> `resources/monsters/cinderkin_frames.tres` (same names, idle 6 fps, walk 8 fps,
   32x32), set as `SpeciesData.sprite_frames`; the portrait is `SpeciesData.portrait`.
-- crop_basic.png -> `resources/crops/placeholder_crop.tres` (`stage_frames` [0,1,2,3]).
+- crop_basic.png -> `resources/crops/placeholder_crop.tres` (`stage_frames` [0,1,2,3]); starter crops use it as a tinted fallback until `crops_starter.png` lands (`CropData.sheet_row` 0-4).
 - tree_stages.png -> `TreeData.sprite_sheet` (32x48 frames, bottom-center on the cell).
 - bed.png -> Sprite2D in `scenes/world/bed.tscn`, collision 16x32.
 - Tool icons -> `ToolData.icon`; item_wet_waxweed.png -> `ItemData.icon` (other items still use a

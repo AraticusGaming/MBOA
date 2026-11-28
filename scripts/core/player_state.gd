@@ -800,6 +800,7 @@ func _on_day_ended(_day: int, pass_out: bool) -> void:
 	apply_sleep(pass_out)
 	apply_daily_care()
 	tick_nursery()
+	inventory.tick_drying()
 
 
 ## The item catalog, loaded by path: naming ItemCatalog (which names

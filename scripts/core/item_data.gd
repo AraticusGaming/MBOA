@@ -37,6 +37,17 @@ enum Kind { MATERIAL, SEED, CROP, FOOD }
 @export var food_type: StringName = &""
 ## GDD: Angie's special food always counts as a monster's favorite.
 @export var always_favorite: bool = false
+@export_group("Drying")
+## Item this becomes after days_to_dry day rollovers in the inventory.
+## &"" = does not dry. PLACEHOLDER (Wet Waxweed -> Dried Waxweed).
+@export var dries_into: StringName = &""
+## Day rollovers in inventory before converting to dries_into. 0 = never.
+## PLACEHOLDER.
+@export_range(0, 30) var days_to_dry: int = 0
+## Data flag only: this item is extremely flammable. No fire mechanics yet.
+## PLACEHOLDER.
+@export var flammable: bool = false
+@export_group("")
 
 
 ## Crops and foods can be fed to monsters.
@@ -54,6 +65,10 @@ func get_crop() -> Resource:
 		return null
 	var path := "res://resources/crops/%s.tres" % crop_id
 	return load(path) if ResourceLoader.exists(path) else null
+
+
+func dries_in_inventory() -> bool:
+	return dries_into != &"" and days_to_dry > 0
 
 
 func can_sell() -> bool:

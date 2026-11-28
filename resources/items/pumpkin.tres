@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/core/item_data.gd" id="1_item"]
 
+; Parked (not in the starter set): removed from the seed shop, starting kit and Angie gift. File kept so leftover items and saves still work.
 [resource]
 script = ExtResource("1_item")
 id = &"pumpkin"

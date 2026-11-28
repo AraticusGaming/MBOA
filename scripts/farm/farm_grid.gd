@@ -125,7 +125,7 @@ func get_plot(cell: Vector2i) -> FarmPlot:
 
 
 func get_crop(crop_id: StringName) -> CropData:
-	if _crop_index.size() != crops.size():
+	if _crop_index.size() != crops.size() or (crop_id != &"" and not _crop_index.has(crop_id)):
 		_rebuild_crop_index()
 	return _crop_index.get(crop_id)
 
@@ -188,7 +188,7 @@ func is_mature(cell: Vector2i) -> bool:
 	if plot == null or not plot.is_planted():
 		return false
 	var crop := get_crop(plot.crop_id)
-	return crop != null and crop.is_mature(plot.growth_days)
+	return crop != null and crop.is_mature(plot.growth_days, plot.regrow_cycle)
 
 
 ## Converts a global position to a cell (may be out of bounds).
@@ -256,6 +256,7 @@ func plant(cell: Vector2i, crop_id: StringName) -> bool:
 		plot.state = FarmPlot.State.PLANTED
 		plot.crop_id = crop_id
 		plot.growth_days = 0
+		plot.regrow_cycle = false
 		_changed(cell)
 	action_performed.emit(cell, &"plant", ok)
 	return ok
@@ -272,16 +273,24 @@ func water(cell: Vector2i) -> bool:
 	return ok
 
 
-## Harvests a mature crop; the plot returns to TILLED. Returns the crop id or
-## &"" on failure. The Player puts the crop's item in the inventory.
+## Harvests a mature crop. Non-regrow crops leave the plot TILLED; a crop
+## with regrow_days stays planted on the growing stage. Returns the crop id
+## or &"" on failure. The Player puts the crop's item in the inventory.
 func harvest(cell: Vector2i) -> StringName:
 	if not is_mature(cell):
 		action_performed.emit(cell, &"harvest", false)
 		return &""
 	var plot := get_plot(cell)
 	var crop_id := plot.crop_id
-	plot.clear_crop()
-	plot.state = FarmPlot.State.TILLED
+	var crop := get_crop(crop_id)
+	if crop != null and crop.can_regrow():
+		plot.growth_days = 0
+		plot.regrow_cycle = true
+		plot.watered = false
+		plot.state = FarmPlot.State.PLANTED
+	else:
+		plot.clear_crop()
+		plot.state = FarmPlot.State.TILLED
 	_changed(cell)
 	action_performed.emit(cell, &"harvest", true)
 	harvested.emit(crop_id, cell)
@@ -394,7 +403,7 @@ func advance_day() -> void:
 		var plot := plots[i]
 		if plot.is_planted() and plot.watered:
 			var crop := get_crop(plot.crop_id)
-			if crop != null and not crop.is_mature(plot.growth_days):
+			if crop != null and not crop.is_mature(plot.growth_days, plot.regrow_cycle):
 				plot.growth_days += 1
 		plot.watered = false
 		if plot.tree:
@@ -473,15 +482,16 @@ func _draw_crop(plot: FarmPlot, rect: Rect2) -> void:
 	var crop := get_crop(plot.crop_id)
 	if crop == null:
 		return
-	if crop.sprite_sheet != null:
-		var region := crop.get_frame_region(crop.get_frame_for_growth(plot.growth_days))
+	var sheet := crop.get_active_sheet()
+	if sheet != null:
+		var region := crop.get_frame_region(crop.get_frame_for_growth(plot.growth_days, plot.regrow_cycle))
 		# Bottom-center the frame on the cell (taller crop frames grow upward).
 		var pos := Vector2(rect.position.x + (rect.size.x - region.size.x) * 0.5,
 			rect.end.y - region.size.y)
-		draw_texture_rect_region(crop.sprite_sheet, Rect2(pos.round(), region.size), region,
+		draw_texture_rect_region(sheet, Rect2(pos.round(), region.size), region,
 			crop.sprite_tint)
 		return
-	var t := float(crop.get_stage(plot.growth_days)) / float(CropData.STAGE_COUNT - 1)
+	var t := float(crop.get_stage(plot.growth_days, plot.regrow_cycle)) / float(CropData.STAGE_COUNT - 1)
 	var size := lerpf(4.0, cell_size - 4.0, t)
 	var col := color_seedling.lerp(crop.placeholder_color, t)
 	var r := Rect2(rect.get_center() - Vector2(size, size) * 0.5, Vector2(size, size))
