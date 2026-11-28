@@ -3,9 +3,13 @@ extends Node
 ## the farm (plots, crops and trees - trees are stored on their plot), written
 ## as JSON to user://. GDD technical requirement: saving across seasons.
 ##
-## Save layout (SAVE_VERSION 1):
-##   {"version": 1, "clock": {...}, "player_state": {...}, "farm": {...}}
-## farm.plots[i].tree holds the tree on that cell (or null).
+## Save layout (SAVE_VERSION 2):
+##   {"version": 2, "clock": {...}, "player_state": {...}, "farm": {...}}
+## farm = FarmGrid.to_dict(): sparse "cells" [[x, y, plot]] (plots carry their
+## tree and obstacle) plus grid_size and layout_version.
+## v1 -> v2 (the open 80x64 farm, docs/FARM_REBUILD.md): clock and player_state
+## (inventory, coins, monsters, bonds) are kept; the old 12x8 farm and its
+## scenery are dropped, so a fresh open farm (with new debris) is generated.
 ## Optional "farm_scatter" (added without a version bump; older saves simply lack it):
 ## the random scenery of the farm (BakedBiomeMap.to_dict(): seed + placed trees/props),
 ## found through the group "farm_scatter".
@@ -17,7 +21,7 @@ extends Node
 signal saved(path: String)
 signal loaded(path: String)
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const DEFAULT_PATH := "user://save_slot_0.json"
 
 ## Save to DEFAULT_PATH whenever a new day starts.
@@ -80,7 +84,10 @@ func migrate(data: Dictionary) -> Dictionary:
 		push_warning("SaveManager: save version %d is newer than %d" % [version, SAVE_VERSION])
 		return {}
 	var out := data.duplicate(true)
-	# (Future: `if version < 2: ...` steps go here.)
+	if version < 2:
+		# The 12x8 farm and its scenery don't fit the open farm: start a new one.
+		out.erase("farm")
+		out.erase("farm_scatter")
 	out["version"] = SAVE_VERSION
 	return out
 

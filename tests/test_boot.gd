@@ -37,18 +37,19 @@ func _run_tests() -> void:
 		await process_frame
 	check(clock.time_minutes > t0, "clock advances while the scene runs")
 	check(hud.get_node("%TimeLabel").text == clock.get_time_string(), "HUD shows clock time")
-	# Drive a tool use through the player on its faced cell.
-	player.global_position = grid.cell_to_world_center(Vector2i(3, 0)) + Vector2(0, 7)
+	# Drive a tool use through the player on its faced cell (in the debris-free starter patch).
+	var sp: Vector2i = grid.layout.starter_patch.position if grid.layout else Vector2i(3, 0)
+	player.global_position = grid.cell_to_world_center(sp) + Vector2(0, 7)
 	player.facing = Vector2i.DOWN
 	await physics_frame
-	check_eq(player.get_target_cell(), Vector2i(3, 1), "player targets faced cell")
+	check_eq(player.get_target_cell(), sp + Vector2i(0, 1), "player targets faced cell")
 	check_eq(player.tools.size(), 4, "tools: Pulaski, sickle, pickaxe, watering can")
 	check_eq(player.get_hotbar_size(), 9, "hotbar: 4 tools + 5 inventory slots (placeholder)")
 	check(player.select_tool_by_id(&"pulaski") or player.current_tool.id == &"pulaski", "select Pulaski")
 	check(player.interact(), "player tills faced cell")
-	check_eq(grid.get_plot(Vector2i(3, 1)).state, FarmPlot.State.TILLED, "faced cell tilled")
-	check(player.tap_at(grid.cell_to_world_center(Vector2i(4, 1))), "tap on adjacent cell acts")
-	check(not player.tap_at(grid.cell_to_world_center(Vector2i(9, 7))), "tap out of reach ignored")
+	check_eq(grid.get_plot(sp + Vector2i(0, 1)).state, FarmPlot.State.TILLED, "faced cell tilled")
+	check(player.tap_at(grid.cell_to_world_center(sp + Vector2i(1, 1))), "tap on adjacent cell acts")
+	check(not player.tap_at(grid.cell_to_world_center(sp + Vector2i(6, 6))), "tap out of reach ignored")
 	await process_frame
 	check(hud.get_node("%ToolLabel").text.contains("Pulaski"), "HUD shows current tool")
 	await process_frame  # process_frame fires before nodes' _process: wait one more
@@ -71,10 +72,10 @@ func _run_tests() -> void:
 	var sm := root.get_node_or_null("SaveManager")
 	var path := "user://test_boot_save.json"
 	check(sm != null and sm.save_game(path), "SaveManager saves the running game")
-	grid.get_plot(Vector2i(3, 1)).state = FarmPlot.State.EMPTY
+	grid.get_plot(sp + Vector2i(0, 1)).state = FarmPlot.State.EMPTY
 	player.global_position = Vector2(500, 300)
 	check(sm.load_game(path), "SaveManager loads it back")
-	check_eq(grid.get_plot(Vector2i(3, 1)).state, FarmPlot.State.TILLED, "farm restored from save")
+	check_eq(grid.get_plot(sp + Vector2i(0, 1)).state, FarmPlot.State.TILLED, "farm restored from save")
 	var bed := main.get_node_or_null("Farm/Bed")
 	check(bed != null and player.global_position.is_equal_approx(bed.get_wake_position()),
 		"player placed at the bed after loading")

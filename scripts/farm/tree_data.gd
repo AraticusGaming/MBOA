@@ -34,6 +34,9 @@ const STAGE_NAMES := ["seed", "seedling", "sapling", "grown", "stump"]
 @export var frame_size: Vector2i = Vector2i(32, 48)
 ## Sheet frame per Stage (SEED, SEEDLING, SAPLING, GROWN, STUMP).
 @export var stage_frames: PackedInt32Array = PackedInt32Array([0, 1, 2, 3, 4])
+## Species sheets (tree_oak.png...) have one row per season (spring, summer,
+## fall, winter); tree_stages.png has a single row.
+@export var season_rows: bool = false
 
 ## Item dropped by cutting trees. Not GDD, placeholder (Ledan ruling: trees
 ## drop wood); the amounts below are placeholders too. Seeds and seedlings
@@ -89,8 +92,10 @@ func get_drop_for_stage(stage: int) -> int:
 	return 0
 
 
-## Sheet region for `stage` (empty Rect2 without a sheet).
-func get_frame_region(stage: int) -> Rect2:
+## Sheet region for `stage` (empty Rect2 without a sheet). `season` picks the
+## row on season_rows sheets.
+func get_frame_region(stage: int, season: int = 0) -> Rect2:
 	if sprite_sheet == null or stage < 0 or stage >= stage_frames.size():
 		return Rect2()
-	return Rect2(Vector2(stage_frames[stage] * frame_size.x, 0), Vector2(frame_size))
+	var row := clampi(season, 0, 3) if season_rows else 0
+	return Rect2(Vector2(stage_frames[stage] * frame_size.x, row * frame_size.y), Vector2(frame_size))

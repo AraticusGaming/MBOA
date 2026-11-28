@@ -221,6 +221,7 @@ func to_dict() -> Dictionary:
 	var sz: Array = data.get("size", [0, 0])
 	return {"version": 1, "seed": int(scatter.get("seed", scatter_seed)),
 		"size": [int(sz[0]), int(sz[1])],
+		"layout_version": int(data.get("layout", {}).get("version", 0)),
 		"trees": scatter.get("trees", []).duplicate(true),
 		"props": scatter.get("props", []).duplicate(true)}
 
@@ -235,6 +236,9 @@ func from_dict(d: Dictionary) -> bool:
 		var ds: Array = d.get("size")
 		if ds.size() != 2 or int(ds[0]) != int(sz[0]) or int(ds[1]) != int(sz[1]):
 			return false
+	# A changed layout drops the saved scenery instead of putting trees inside a new building.
+	if int(d.get("layout_version", 0)) != int(data.get("layout", {}).get("version", 0)):
+		return false
 	var trees: Array = []
 	for t in d.get("trees"):
 		if t is Array and t.size() == 3:
@@ -266,12 +270,28 @@ func scatter_spec() -> Dictionary:
 		var target: Dictionary = sets[String(lay.name)]
 		for c in lay.cells:
 			target[Vector2i(int(c[0]), int(c[1]))] = true
-	var rows: Array = data.get("rows", [])
-	for y in rows.size():
-		var row := String(rows[y])
-		for x in row.length():
-			if row[x] == "=":
-				roads[Vector2i(x, y)] = true
+	var field := {}
+	var lay_block: Dictionary = data.get("layout", {})
+	if not lay_block.is_empty():
+		# Open farm: roads come from the layout ("=" in the rows is the dirt field), and the
+		# tillable dirt field is FarmGrid debris land, so no scenery goes there.
+		for r in lay_block.get("roads", []):
+			for y in range(int(r[1]), int(r[1]) + int(r[3])):
+				for x in range(int(r[0]), int(r[0]) + int(r[2])):
+					roads[Vector2i(x, y)] = true
+		var mask: Array = lay_block.get("tillable", [])
+		for y in mask.size():
+			var mrow := String(mask[y])
+			for x in mrow.length():
+				if mrow[x] == "1":
+					field[Vector2i(x, y)] = true
+	else:
+		var rows: Array = data.get("rows", [])
+		for y in rows.size():
+			var row := String(rows[y])
+			for x in row.length():
+				if row[x] == "=":
+					roads[Vector2i(x, y)] = true
 	var keep: Array = []
 	var protect: Array = []
 	var solid: Array = []
@@ -289,40 +309,17 @@ func scatter_spec() -> Dictionary:
 		for n in par.get_children():
 			if n == self or not n is Node2D:
 				continue
-			if n.get_child_count() > 0 and n.get_child(0) is FarmZoneMarker:
-				for z in n.get_children():
-					if z is FarmZoneMarker:
-						_collect_zone(z as FarmZoneMarker, keep, goals, boost)
-			elif n is FarmZoneMarker:
-				_collect_zone(n as FarmZoneMarker, keep, goals, boost)
-			else:
-				_collect_node(n as Node2D, spec, keep, protect, solid, goals, roads)
+			if not (n as Node2D).visible:
+				continue  # hidden (the Woodland pen is off this farm for now)
+			if n is FarmGrid and not field.is_empty():
+				continue  # the field set already covers the farm-wide grid
+			_collect_node(n as Node2D, spec, keep, protect, solid, goals, roads)
 	for r in extra_keep_clear:
 		keep.append(r)
 		protect.append(r)
-	spec.merge({"forest": forest, "pond": pond, "tall": tall, "roads": roads, "keep": keep,
+	spec.merge({"forest": forest, "pond": pond, "tall": tall, "roads": roads, "field": field, "keep": keep,
 		"protect": protect, "solid": solid, "goals": goals, "boost": boost})
 	return spec
-
-
-## A zone marker: gates (both sides reachable), future fields / pastures kept clear,
-## overgrowth = scenery density floor while the zone is wild.
-func _collect_zone(z: FarmZoneMarker, keep: Array, goals: Array, boost: Array) -> void:
-	var zr := z.get_rect_px()
-	if z.overgrowth > 0.0:
-		boost.append([zr, z.overgrowth])
-	for g in z.gates:
-		var gr := FarmZoneMarker.tiles_to_px(g)
-		keep.append(gr.grow(16))
-		goals.append(gr.get_center())
-	for t in z.tillable_rects:
-		var tr := FarmZoneMarker.tiles_to_px(t)
-		keep.append(tr)
-		goals.append(tr.get_center())
-	for t in z.pasture_rects:
-		var pr := FarmZoneMarker.tiles_to_px(t)
-		keep.append(pr)
-		goals.append(pr.get_center())
 
 
 func _collect_node(n: Node2D, spec: Dictionary, keep: Array, protect: Array, solid: Array,

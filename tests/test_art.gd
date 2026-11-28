@@ -489,7 +489,7 @@ func _test_decor_layer() -> void:
 	var decor := farm.get_node_or_null("Decor") as FarmDecor
 	if decor:
 		decor.rebuild()
-	check(decor != null and decor.fences.size() > 10 and decor.paths.size() > 10, "farm has fences and paths")
+	check(decor != null and decor.fences.size() > 20, "farm has the pasture fence")
 	var used := 0
 	if decor:
 		used = decor.get_used_cells().size()

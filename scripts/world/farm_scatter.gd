@@ -21,13 +21,14 @@ extends RefCounted
 ## Spec (all keys optional; sizes in px, cells are 16 px):
 ##   size: Vector2           map size
 ##   forest, roads, pond, tall: Dictionary  sets of Vector2i cells (forest = forest grass incl. blend ring)
+##   field: Dictionary       Vector2i cells of the open dirt field (FarmGrid debris land): no scenery
 ##   keep: Array[Rect2]      hard exclusions (buildings, fences, gates, plot, spawn): no trunk or prop
 ##   protect: Array[Rect2]   canopy exclusions: a tree whose crown would cover these is rejected
 ##   solid: Array[Rect2]     static blockers for the reachability check (walls, water)
 ##   goals: Array[Vector2]   points that must stay reachable from `spawn`
 ##   spawn: Vector2, bounds: Rect2 (walkable area)
 ##   trunk: Dictionary kind -> Vector2 (collision box), prop_solid: Dictionary kind -> Vector2
-##   boost: Array of [Rect2, float]  density floor inside a rect (locked zones look overgrown;
+##   boost: Array of [Rect2, float]  density floor inside a rect (wild land looks overgrown;
 ##          a floor >= WILD also lets forest props - bushes, logs, stumps - grow on meadow there)
 ##
 ## Counts (groves, attempts, props) scale with the map area relative to 640x368, so the
@@ -159,6 +160,10 @@ func _build_blocks() -> void:
 		var r := Rect2(Vector2(c) * TILE, Vector2(TILE, TILE))
 		_raster(tblock, r, p.pond_margin_tree)
 		_raster(pblock, r, p.pond_margin_prop)
+	for c in spec.get("field", {}):
+		var r := Rect2(Vector2(c) * TILE, Vector2(TILE, TILE))
+		_raster(tblock, r, p.trunk_margin)
+		_raster(pblock, r, 0.0)
 	for c in spec.get("tall", {}):
 		var r := Rect2(Vector2(c) * TILE, Vector2(TILE, TILE))
 		_raster(tblock, r, p.tall_margin_tree)

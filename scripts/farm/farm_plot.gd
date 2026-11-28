@@ -38,6 +38,12 @@ func is_blocked() -> bool:
 	return has_tree() or has_obstacle()
 
 
+## Nothing on the cell (skipped in sparse saves).
+func is_default() -> bool:
+	return state == State.EMPTY and not watered and tree == null and obstacle_id == &"" \
+		and crop_id == &""
+
+
 func clear_crop() -> void:
 	crop_id = &""
 	growth_days = 0

@@ -37,9 +37,21 @@ signal obstacle_cleared(cell: Vector2i, obstacle_id: StringName)
 ## Items produced on `cell` (wood from trees, stone from rocks...). The player
 ## puts them in the inventory.
 signal items_dropped(cell: Vector2i, item_id: StringName, amount: int)
+## Every plot was replaced at once (a save was loaded or debris generated):
+## views rebuild from scratch instead of per cell.
+signal grid_reset
 
-## Grid size in cells. PLACEHOLDER.
+## Grid size in cells. PLACEHOLDER. With `layout_path` set, the layout's map
+## size replaces it (the open farm: 80x64 cells over the whole map).
 @export var grid_size: Vector2i = Vector2i(12, 8)
+## Farm layout (map json with a "layout" block, see FarmLayout). Sets the grid
+## size and the tillable mask (only dirt cells can be tilled). Empty = every
+## cell tillable (tests, rooms).
+@export_file("*.json") var layout_path: String = ""
+## Debris generated on a new farm (FarmDebris). null = none.
+@export var debris_config: DebrisConfig
+## Seed for the new farm's debris. 0 = random.
+@export var debris_seed: int = 0
 ## Cell size in pixels (art spec: 16x16 tiles).
 @export var cell_size: int = 16
 ## Crops known to this grid (data-driven, see resources/crops/*.tres).
@@ -90,6 +102,14 @@ var _crop_index: Dictionary = {}
 var _tree_index: Dictionary = {}
 var _obstacle_index: Dictionary = {}
 var _starting_trees_placed: bool = false
+## FarmLayout loaded from layout_path (null = no mask).
+var layout: FarmLayout
+## Sprite view for trees and obstacles (FarmObjects child). When set, _draw
+## leaves trees and obstacles to it.
+var objects_view: Node2D
+var _blockers: StaticBody2D
+var _blocker_shapes: Dictionary = {}
+var _regrow_rng := RandomNumberGenerator.new()
 
 
 func _init() -> void:
@@ -100,7 +120,10 @@ func _ready() -> void:
 	add_to_group(&"farm_grid")
 	_rebuild_crop_index()
 	_rebuild_tree_index()
+	if layout == null and layout_path != "":
+		set_layout(FarmLayout.load_from(layout_path))
 	_place_starting_trees()
+	_setup_blockers()
 	_setup_soil_layer()
 	_warm_draw_textures()
 	if clock == null:
@@ -111,7 +134,42 @@ func _ready() -> void:
 		clock.season_changed.connect(_on_season_changed)
 
 
+## Uses `l` for the grid size and tillable mask (rebuilds empty plots).
+func set_layout(l: FarmLayout) -> void:
+	layout = l
+	if layout and layout.size != Vector2i.ZERO and layout.size != grid_size:
+		grid_size = layout.size
+		_build_plots()
+
+
 # --- Queries ----------------------------------------------------------------
+
+## True if the cell may be tilled (dirt in the layout; anything without one).
+func is_tillable(cell: Vector2i) -> bool:
+	return is_in_bounds(cell) and (layout == null or layout.is_tillable(cell))
+
+
+## True if something on the cell stops the player: a sapling or bigger tree,
+## or a blocking obstacle (rocks, stumps, logs, bushes, shrubs).
+func blocks_walking(cell: Vector2i) -> bool:
+	var plot := get_plot(cell)
+	if plot == null:
+		return false
+	if plot.tree and plot.tree.stage >= TreeData.Stage.SAPLING:
+		return true
+	if plot.has_obstacle():
+		var d := get_obstacle_data(plot.obstacle_id)
+		return d != null and d.blocks
+	return false
+
+
+## Cells holding a tree or an obstacle.
+func get_object_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for i in plots.size():
+		if plots[i].is_blocked():
+			out.append(Vector2i(i % grid_size.x, i / grid_size.x))
+	return out
 
 func is_in_bounds(cell: Vector2i) -> bool:
 	return cell.x >= 0 and cell.y >= 0 and cell.x < grid_size.x and cell.y < grid_size.y
@@ -226,8 +284,8 @@ func use_tool(cell: Vector2i, tool: ToolData) -> bool:
 	match tool.kind:
 		ToolData.Kind.PULASKI:
 			if get_plot(cell).has_obstacle():
-				action_performed.emit(cell, &"till", false)
-				return false
+				# Stumps, logs, bushes and shrubs come out with the Pulaski.
+				return hit_obstacle(cell, tool, &"chop")
 			return hit_tree(cell) if get_plot(cell).has_tree() else till(cell)
 		ToolData.Kind.WATERING_CAN:
 			return water(cell)
@@ -240,7 +298,8 @@ func use_tool(cell: Vector2i, tool: ToolData) -> bool:
 
 func till(cell: Vector2i) -> bool:
 	var plot := get_plot(cell)
-	var ok := plot != null and plot.state == FarmPlot.State.EMPTY and not plot.is_blocked()
+	var ok := plot != null and plot.state == FarmPlot.State.EMPTY and not plot.is_blocked() \
+		and is_tillable(cell)
 	if ok:
 		plot.state = FarmPlot.State.TILLED
 		_changed(cell)
@@ -302,7 +361,7 @@ func harvest(cell: Vector2i) -> StringName:
 func place_tree(cell: Vector2i, tree_id: StringName, stage: int = TreeData.Stage.SEED) -> bool:
 	var plot := get_plot(cell)
 	if plot == null or plot.state != FarmPlot.State.EMPTY or plot.is_blocked() \
-			or get_tree_data(tree_id) == null:
+			or get_tree_data(tree_id) == null or not is_tillable(cell):
 		return false
 	plot.tree = FarmTree.create(tree_id, stage)
 	_changed(cell)
@@ -313,12 +372,45 @@ func place_tree(cell: Vector2i, tree_id: StringName, stage: int = TreeData.Stage
 func place_obstacle(cell: Vector2i, obstacle_id: StringName) -> bool:
 	var plot := get_plot(cell)
 	if plot == null or plot.state != FarmPlot.State.EMPTY or plot.is_blocked() \
-			or get_obstacle_data(obstacle_id) == null:
+			or get_obstacle_data(obstacle_id) == null or not is_tillable(cell):
 		return false
 	plot.obstacle_id = obstacle_id
 	plot.obstacle_hits = 0
 	_changed(cell)
 	return true
+
+
+## Removes the obstacle on `cell` without drops (generation / repair).
+func clear_obstacle(cell: Vector2i) -> void:
+	var plot := get_plot(cell)
+	if plot and plot.has_obstacle():
+		plot.obstacle_id = &""
+		plot.obstacle_hits = 0
+		_changed(cell)
+
+
+## Removes any tree and obstacle on `cell` without drops (generation / repair).
+func clear_objects(cell: Vector2i) -> void:
+	var plot := get_plot(cell)
+	if plot and plot.is_blocked():
+		plot.tree = null
+		plot.obstacle_id = &""
+		plot.obstacle_hits = 0
+		_changed(cell)
+
+
+## Fills a new farm with debris from `debris_config` (FarmDebris). Returns the
+## counts per obstacle id (and &"tree").
+func generate_debris(seed_value: int = 0) -> Dictionary:
+	if layout == null or debris_config == null:
+		return {}
+	if seed_value == 0:
+		seed_value = randi() | 1
+	var counts := FarmDebris.generate(self, layout, debris_config, seed_value)
+	_regrow_rng.seed = seed_value * 31 + 7
+	_sync_all_blockers()
+	grid_reset.emit()
+	return counts
 
 
 ## One sickle/pickaxe hit on the obstacle at `cell`. Only the obstacle's own
@@ -409,6 +501,9 @@ func advance_day() -> void:
 		plot.watered = false
 		if plot.tree:
 			_grow_tree(plot.tree)
+	if layout and debris_config:
+		var season := clock.season if clock else 0
+		FarmDebris.regrow(self, layout, debris_config, season, _regrow_rng)
 	refresh_tiles()
 	queue_redraw()
 
@@ -433,23 +528,49 @@ func set_highlight(cell: Vector2i) -> void:
 		queue_redraw()
 
 
+## Sparse save: only cells with something on them ("cells": [[x, y, plot]]),
+## since the open farm has 5,120 cells. Plots carry their trees and obstacles.
 func to_dict() -> Dictionary:
-	var arr: Array = []
-	for p in plots:
-		arr.append(p.to_dict())
-	return {"grid_size": [grid_size.x, grid_size.y], "plots": arr}  # plots carry trees
+	var cells: Array = []
+	for i in plots.size():
+		var p := plots[i]
+		if p.is_default():
+			continue
+		cells.append([i % grid_size.x, i / grid_size.x, p.to_dict()])
+	return {"grid_size": [grid_size.x, grid_size.y],
+		"layout_version": layout.version if layout else 0, "cells": cells}
 
 
-func from_dict(data: Dictionary) -> void:
+## Restores a save. The saved grid size is NOT trusted: a save made for a
+## different grid (the old 12x8 farm) or a different layout version is ignored,
+## and the freshly generated farm stays. Returns true if the save was applied.
+## Reads the sparse "cells" format and the old full "plots" array.
+func from_dict(data: Dictionary) -> bool:
+	if not data.has("cells") and not data.has("plots"):
+		return false
 	var size_arr: Array = data.get("grid_size", [grid_size.x, grid_size.y])
-	grid_size = Vector2i(int(size_arr[0]), int(size_arr[1]))
+	var saved_size := Vector2i(int(size_arr[0]), int(size_arr[1]))
+	var saved_layout := int(data.get("layout_version", 0))
+	if saved_size != grid_size or (layout and data.has("cells") and saved_layout != layout.version):
+		push_warning("FarmGrid: save is for a %s grid (layout %d); keeping the new farm" %
+			[saved_size, saved_layout])
+		return false
 	_build_plots()
 	_starting_trees_placed = true  # the save decides where trees are
-	var arr: Array = data.get("plots", [])
-	for i in mini(arr.size(), plots.size()):
-		plots[i] = FarmPlot.from_dict(arr[i])
+	if data.has("cells"):
+		for entry in data.get("cells", []):
+			var c := Vector2i(int(entry[0]), int(entry[1]))
+			if is_in_bounds(c):
+				plots[c.y * grid_size.x + c.x] = FarmPlot.from_dict(entry[2])
+	else:
+		var arr: Array = data.get("plots", [])
+		for i in mini(arr.size(), plots.size()):
+			plots[i] = FarmPlot.from_dict(arr[i])
 	refresh_tiles()
+	_sync_all_blockers()
+	grid_reset.emit()
 	queue_redraw()
+	return true
 
 
 # --- Drawing (placeholder art) ---------------------------------------------
@@ -470,9 +591,9 @@ func _draw() -> void:
 				draw_rect(rect, color_grid_line, false, 1.0)
 			if plot.is_planted():
 				_draw_crop(plot, rect)
-			elif plot.has_tree():
+			elif plot.has_tree() and objects_view == null:
 				_draw_tree(plot.tree, rect)
-			if plot.has_obstacle():
+			if plot.has_obstacle() and objects_view == null:
 				_draw_obstacle(plot, rect)
 	if is_in_bounds(highlight_cell):
 		var hr := Rect2(Vector2(highlight_cell) * cs, Vector2(cs, cs)).grow(-0.5)
@@ -596,6 +717,8 @@ func _place_starting_trees() -> void:
 	for cell in starting_obstacles:
 		if cell is Vector2i:
 			place_obstacle(cell, StringName(starting_obstacles[cell]))
+	if layout and debris_config:
+		generate_debris(debris_seed)
 	if trees.is_empty() or trees[0] == null:
 		return
 	for cell in starting_trees:
@@ -664,6 +787,7 @@ func _update_tile(cell: Vector2i) -> void:
 
 func _changed(cell: Vector2i) -> void:
 	_update_tile(cell)
+	_sync_blocker(cell)
 	plot_changed.emit(cell)
 	queue_redraw()
 
@@ -674,3 +798,44 @@ func _on_season_changed(new_season: int, _year: int) -> void:
 
 func _on_day_started(_day: int) -> void:
 	advance_day()
+
+
+# --- Collision for blocking debris -----------------------------------------
+
+## One StaticBody2D holds a box per blocking cell (trees, rocks...).
+func _setup_blockers() -> void:
+	if _blockers == null:
+		_blockers = StaticBody2D.new()
+		_blockers.name = "Blockers"
+		add_child(_blockers, false, Node.INTERNAL_MODE_BACK)
+	_sync_all_blockers()
+
+
+func _sync_all_blockers() -> void:
+	if _blockers == null:
+		return
+	for c in _blocker_shapes.keys():
+		_blocker_shapes[c].queue_free()
+	_blocker_shapes.clear()
+	for i in plots.size():
+		if plots[i].is_blocked():
+			_sync_blocker(Vector2i(i % grid_size.x, i / grid_size.x))
+
+
+func _sync_blocker(cell: Vector2i) -> void:
+	if _blockers == null:
+		return
+	var want := blocks_walking(cell)
+	var has := _blocker_shapes.has(cell)
+	if want and not has:
+		var cs := CollisionShape2D.new()
+		var box := RectangleShape2D.new()
+		# Feet-height box: the player walks up to the trunk, not into the crown.
+		box.size = Vector2(cell_size - 2, cell_size - 4)
+		cs.shape = box
+		cs.position = Vector2(cell) * cell_size + Vector2(cell_size * 0.5, cell_size * 0.5 + 1)
+		_blockers.add_child(cs)
+		_blocker_shapes[cell] = cs
+	elif has and not want:
+		_blocker_shapes[cell].queue_free()
+		_blocker_shapes.erase(cell)

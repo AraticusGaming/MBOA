@@ -64,30 +64,33 @@ func use(by: Node = null) -> bool:
 
 
 func _draw() -> void:
-	var body := Rect2(area.position + Vector2(0, 14), area.size - Vector2(0, 14))
-	draw_rect(body, color_wall)
-	draw_rect(body, color_wall.darkened(0.45), false, 1.0)
-	draw_colored_polygon(PackedVector2Array([area.position + Vector2(-4, 16),
-		area.position + Vector2(area.size.x * 0.5, 0), area.position + Vector2(area.size.x + 4, 16)]), color_roof)
-	draw_rect(Rect2(Vector2(gate.x - 7, area.end.y - 13), Vector2(14, 13)), color_door)
+	var art := has_node(^"Sprite")  # BuildingSprite art replaces the placeholder body
+	if not art:
+		var body := Rect2(area.position + Vector2(0, 14), area.size - Vector2(0, 14))
+		draw_rect(body, color_wall)
+		draw_rect(body, color_wall.darkened(0.45), false, 1.0)
+		draw_colored_polygon(PackedVector2Array([area.position + Vector2(-4, 16),
+			area.position + Vector2(area.size.x * 0.5, 0), area.position + Vector2(area.size.x + 4, 16)]), color_roof)
+		draw_rect(Rect2(Vector2(gate.x - 7, area.end.y - 13), Vector2(14, 13)), color_door)
 	if player_state == null:
 		return
-	# One egg per breeding in progress, in the window.
 	var n: int = player_state.incubations.size()
 	var slots: int = player_state.get_nursery_slots()
-	var win := Rect2(area.position + Vector2(8, 17), Vector2(area.size.x - 16, 11))
-	draw_rect(win, Color(0.35, 0.42, 0.5))
-	for i in mini(n, 6):
-		var c := win.position + Vector2(6 + i * 9, 6)
-		var inc = player_state.incubations[i]
-		var col := color_egg if inc.is_egg() else Color(0.95, 0.6, 0.65)
-		draw_circle(c, 3.0, col)
-		if inc.is_ready():
-			draw_circle(c + Vector2(0, -1), 1.0, Color(0.9, 0.7, 0.2))
+	if not art:
+		# One egg per breeding in progress, in the window.
+		var win := Rect2(area.position + Vector2(8, 17), Vector2(area.size.x - 16, 11))
+		draw_rect(win, Color(0.35, 0.42, 0.5))
+		for i in mini(n, 6):
+			var c := win.position + Vector2(6 + i * 9, 6)
+			var inc = player_state.incubations[i]
+			var col := color_egg if inc.is_egg() else Color(0.95, 0.6, 0.65)
+			draw_circle(c, 3.0, col)
+			if inc.is_ready():
+				draw_circle(c + Vector2(0, -1), 1.0, Color(0.9, 0.7, 0.2))
 	var font := ThemeDB.fallback_font
 	var text := "Nursery %d/%d" % [n, slots]
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 6
-	var pos := Vector2(area.get_center().x - w * 0.5, area.end.y - 25)
+	var pos := Vector2(area.get_center().x - w * 0.5, area.position.y - 11 if art else area.end.y - 25)
 	draw_rect(Rect2(pos, Vector2(w, 10)), color_sign)
 	draw_rect(Rect2(pos, Vector2(w, 10)), color_sign.darkened(0.5), false, 1.0)
 	draw_string(font, pos + Vector2(3, 8), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.25, 0.15, 0.1))

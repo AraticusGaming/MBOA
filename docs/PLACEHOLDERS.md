@@ -22,6 +22,11 @@ Rulings from Ledan (Stardew-style), awaiting the user's confirmation, are marked
 | Pass-out reputation hit (DECISIONS: ~1-3%) | 0.02, inactive until reputation exists | `pass_out_config.tres` `reputation_penalty` |
 
 ## Farm clearing and trees
+
+- **Open farm debris (FARM_REBUILD):** every number in `resources/farm/debris_config.tres` and the eight `resources/obstacles/{weed,tall_grass,small_rock,large_rock,stump,log,bush,shrub}.tres` is a starting value. Field trees start at 3% of eligible dirt (the plan said 1.5%; Tim wanted trees spread over the field).
+- **Chop feedback is code-only:** no drawn chop or fall frames. Hits shake and flash the sprite; a felled tree's grown frame tips over away from the player and fades, leaving the stump (`FarmObjects`).
+- **Save reset:** saves from before the open farm (v1) keep the clock, coins, inventory and monsters, but the old 12x8 farm is dropped and a new open farm is generated.
+- **Bed:** the house has no interior yet, so the (hidden) bed sits on the cabin's door; sleeping = using the door.
 | Item | Value | Where |
 |------|-------|-------|
 | Sickle clears grass and weeds (rule confirmed; hits are placeholders) | 1 hit each | `resources/obstacles/grass.tres`, `weed.tres` |
