@@ -136,12 +136,27 @@ before placing in the cell). Write fixes as `{"x,y": "palette_name"}` or `null` 
 - Animation frames: generate each pose with the previous accepted frame attached as reference,
   same prompt, same `--height` and ramp; expect per-frame fix lists.
 
-## Target look (forest v2, described in words; third-party reference art is never used as input)
+## Target look (forest v3, described in words; third-party reference art is never used as input)
 
 Lush, saturated, cozy (Sun Haven / Stardew feel): big rounded clumpy canopies built from puffy
 leaf clusters with bright top-left highlights and deep teal-green undersides; trees and props sit
-on soft dark ground-shadow ellipses; grass is raised organic blobs with a darker rim and small
-tufts overhanging warm orange-brown dirt; paths wind; no hard 90-degree corners in any terrain
+on soft dark ground-shadow ellipses; grass is raised organic blobs of calm deep green with readable
+blade clusters (3-5px blades: light tip, mid body, dark root) separated by flat areas, a darker
+rim and blade fringe overhanging warm orange-brown dirt; paths wind; no hard 90-degree corners in any terrain
 transition. Foliage outline colour is `lush_shadow` (pixelize `--outline-color lush_shadow`),
 bark/stone keep the plum `outline`. Terrain edges are built by `tools/art/blob_autotile.py`
 (47-tile blob, analytic rounded shapes), not cut from masks.
+
+Grass blades and tall grass are hand-drawn stamps (`tools/art/grass_blades.py`), never generated
+noise. Canopies are re-toned by source luminance into the lush ramp with deep teal undersides
+(`canopy_deep`/`lush_shadow`); no warm specks inside foliage.
+
+## Seasons (every biome)
+
+Each biome ships four sheets per family with identical layouts (`{sheet}_{season}.png`).
+Summer is the only hand-tuned master; spring, fall and winter are produced by
+`tools/art/seasons.py` (per-group palette remap + interior-only extras: spring flowers, fall leaf
+litter, winter snow specks). When generating a new biome asset, generate and pixelize it once in
+its summer look and assign it a season group (`ground`, `dirt`, `deciduous`, `evergreen`, or a new
+group with its own remap). Season-specific extras (snow caps, fallen leaves) stay small, on
+interior pixels only, so tile seams and sprite rects never change between seasons.

@@ -1,0 +1,134 @@
+{
+ "forest_trees_{season}.png": {
+  "tree_round": [
+   0,
+   0,
+   64,
+   80
+  ],
+  "tree_pine": [
+   64,
+   0,
+   64,
+   80
+  ]
+ },
+ "forest_props_{season}.png": {
+  "bush_berry": [
+   0,
+   0,
+   32,
+   32
+  ],
+  "bush_flower": [
+   32,
+   0,
+   32,
+   32
+  ],
+  "bush": [
+   64,
+   0,
+   32,
+   32
+  ],
+  "rock_large": [
+   96,
+   0,
+   32,
+   32
+  ],
+  "rock_small": [
+   128,
+   0,
+   32,
+   32
+  ],
+  "stump": [
+   160,
+   0,
+   32,
+   32
+  ],
+  "log": [
+   192,
+   0,
+   32,
+   32
+  ],
+  "mushrooms": [
+   0,
+   32,
+   32,
+   32
+  ],
+  "fern": [
+   32,
+   32,
+   32,
+   32
+  ],
+  "flowers_pink": [
+   64,
+   32,
+   32,
+   32
+  ],
+  "flowers_blue": [
+   96,
+   32,
+   32,
+   32
+  ],
+  "tall_grass": [
+   128,
+   32,
+   32,
+   32
+  ],
+  "tall_grass_seed": [
+   160,
+   32,
+   32,
+   32
+  ]
+ },
+ "forest_shadows.png": {
+  "shadow_tree_round": [
+   0,
+   0,
+   48,
+   16
+  ],
+  "shadow_tree_pine": [
+   48,
+   0,
+   48,
+   16
+  ],
+  "shadow_bush": [
+   96,
+   0,
+   48,
+   16
+  ],
+  "shadow_rock": [
+   144,
+   0,
+   48,
+   16
+  ],
+  "shadow_small": [
+   192,
+   0,
+   48,
+   16
+  ],
+  "shadow_log": [
+   240,
+   0,
+   48,
+   16
+  ]
+ }
+}
