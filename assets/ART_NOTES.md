@@ -167,11 +167,14 @@ Tiles 0-7 and 13-18 are fully opaque ground tiles; 8-12 and 24-55 belong on a la
 Transparent background; draw on a layer above tilled/watered soil (tiles 4/5).
 
 ## assets/sprites/cinderkin.png (256x128, 32x32 frames, 8 columns x 4 rows) - Tiny class
-Cinderkin (Critter + Fire). **Design basis: a hedgehog x sugar glider** (lore): rounded hedgehog
-body with short grey-brown quills on the crown and back, cream face and belly, big amber eyes,
-big pointed ears glowing orange inside, small orange-lit gliding membranes between the limbs,
-plus the flame crest and the big flame tail. Drawn at the **Tiny** size class (see "Creature
-size classes"): head + body about 12x10 px inside the 32x32 cell; ears, crest and tail extend.
+Cinderkin (Critter + Fire). **Design basis (user's early rendition, stage 2 = this base
+form):** a cat-like kit with sugar-glider eyes, ears and membranes, plus fire. Grey tousled fur,
+cream muzzle and chest, big amber eyes, pointed ears with orange insides and small flame tips,
+flame crest, flame tail and small orange membranes at the shoulders. No spikes (the hedgehog
+hint is only the tousled fur). Future stages (baby without wings; evolved with dark fur and blue
+fire) are described in `docs/creatures/cinderkin.md` and not drawn yet. Drawn at the **Tiny**
+size class (see "Creature size classes"): head + body about 12x10 px inside the 32x32 cell; ear
+flames, crest and tail extend.
 - Same layout as `player_base.png`. Rows (direction): 0 = down, 1 = left, 2 = right
   (mirror of left), 3 = up.
 - Columns: 0-3 = idle frames 1-4 (flame tail/crest flicker, 1px breathing bob on frames 3-4,
@@ -188,9 +191,9 @@ size classes"): head + body about 12x10 px inside the 32x32 cell; ears, crest an
 
 ## assets/portraits/cinderkin_portrait.png (64x64)
 Bust/face view, transparent background (a few loose ember pixels around the head). Same
-palette; frame it with the dialogue/UI box like the NPC portraits. Redrawn for the hedgehog x
-sugar glider design: a fan of grey-brown quills (pale tips) behind the crown and down both
-sides of the head, short quill strokes over the crown; ears, eyes, crest and membranes kept.
+palette; frame it with the dialogue/UI box like the NPC portraits. Matches the stage-2 look:
+huge amber eyes, pointed ears with orange veins and flame tips, flame crest, cream chest ruff and
+small veined membranes at the shoulders. Loose embers around the head.
 
 ## Items
 - `assets/sprites/item_wet_waxweed.png` (16x16): Wet Waxweed, Cinderkin's favorite food.

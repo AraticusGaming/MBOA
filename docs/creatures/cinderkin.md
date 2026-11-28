@@ -16,7 +16,12 @@ Sources: GDD ("Monster ideas so far", "Breeding modifiers"), Founders Document (
 - Waxweed: a thick moss growing on trees and forest floors. Harmless when wet; once dried it makes an extremely flammable oil. Must be transported wet.
 
 ## Look (from the concept image)
-Design basis (user, 2026-11-27): a **hedgehog x sugar glider** mix. Hedgehog: rounded body with short grey-brown quills on the crown and back. Sugar glider: big amber eyes, big pointed ears glowing orange inside, small orange-lit gliding membranes between the limbs. Plus its flame crest and flame tail.
+Design basis (user, early rendition): a **cat/fennec-like kit with sugar-glider eyes, ears and membranes, plus fire**. Cute, not spiky; the hedgehog side is subtle (slightly tousled fur on the back; the lore's flammable spines stay a background detail). The drawn art is stage 2, the base Cinderkin: grey fur, fluffy cream chest ruff, huge amber eyes, small pink nose, big pointed ears with orange moth-vein insides and flames bursting from the tips, flame crest, small orange veined membranes at the shoulders, big flame tail.
+
+Evolution stages (future art, **not drawn yet**):
+1. **Baby:** smallest, a crouched round fluffy grey kitten shape with a big head, huge glossy amber eyes, small rounded ears, an orange flame tuft on the head, a flame-tipped bushy tail, cream paws and chest, **no wings**.
+2. **Base (current art):** as above.
+3. **Evolved:** darker charcoal-grey fur, **blue fire** on ears, crest and tail, blue veined wings. (Ties to the lore's S-rank blue-flame old Cinderkin.) Needs blue-flame palette colours, to be added then.
 
 Grey-brown fur with a cream chest and muzzle, huge round amber eyes, large pointed ears with orange inner glow, gliding membranes (wings) lit orange at the edges, a big flame-like tail, small flame crest on the forehead. Cozy and cute, not menacing.
 

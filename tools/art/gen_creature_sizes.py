@@ -81,22 +81,22 @@ def check_rows(name, rows, w=None):
 
 
 # ==========================================================================
-# TINY: Cinderkin (hedgehog x sugar glider). Body+head ~11 px; ears, crest, tail extend.
-# Rounded hedgehog body with short grey-brown quills on the crown/back, cream face and
-# belly, big amber eyes, big pointed ears glowing orange inside, little orange-lit
-# gliding membranes between the limbs, flame crest and big flame tail.
+# TINY: Cinderkin, stage-2 "base" look simplified (cat-like kit with sugar-glider eyes, ears and
+# membranes, plus fire). Body+head ~12 px; ear flames, crest, tail extend. Grey tousled fur,
+# cream muzzle/chest, big amber eyes, pointed ears with orange insides and flame tips, flame
+# crest, flame tail, small orange membranes at the shoulders.
 # ==========================================================================
-def quills(kind, cx=7.5):
-    """Hedgehog quill texture for 'Q' pixels: dark streaks + lit tips. side: streaks lean back
-    (up-right in the left-facing view); front/back: chevrons pointing up, mirrored about cx."""
+def fur(kind):
+    """Soft tousled grey fur (hedgehog hint only): light base with sparse darker flecks; side view
+    shades the lower rows. Coordinates are layer-local."""
     def f(x, y):
-        if kind == "side":
-            k = x + y
-            if k % 4 == 0:
-                return "brown"
-            return "stone_light" if k % 4 == 2 and y % 2 == 0 else "stone"
-        k = int(abs(x - cx)) + y
-        return ("brown", "stone_light", "stone")[k % 3]
+        if kind == "side" and y >= 9:
+            return "stone" if (x * 5 + y * 3) % 9 else "stone_dark"
+        if (x * 5 + y * 3) % 9 == 0:
+            return "stone"
+        if (x + y * 2) % 11 == 0:
+            return "stone_pale"
+        return "stone_light"
     return f
 
 
@@ -106,56 +106,74 @@ CK = {
     "r": "ember_orange", "y": "ember_yellow", "D": "ember_deep", "W": "ember_cream", "R": "red_dark",
     "p": "pink", "w": "white_warm", "t": "tan", "m": "brown_mid", "x": "skin_shadow",
 }
-CK_FQ = dict(CK, Q=quills("front"))
-CK_SQ = dict(CK, Q=quills("side"))
+CK_FQ = dict(CK, Q=fur("front"))
+CK_SQ = dict(CK, Q=fur("side"))
 
-# front (down) body, left half (8 cols) mirrored -> 16 wide; drawn at cell x 8, rows y 16..30
+# front (down) body, left half (8 cols) mirrored -> 16 wide; drawn at cell x 8, rows y 16..30.
+# Pointed ears with orange insides at the top corners, big amber eyes, cream muzzle + chest ruff.
 CK_FRONT = mirror_half([
     "........",
-    ".O......",
-    ".OO..O.O",
-    ".OeO.OQO",
-    ".OeaOQQQ",
-    "OOeaQQQQ",
-    "OQOOQQQQ",
-    "OQQsSSSS",
-    "OQsOOOsc",
-    ".OswOacc",
-    ".OsaOacc",
-    ".Osrarcp",
-    "..Odsccm",
-    ".eOdnccc",
-    "eaROdncc",
+    "........",
+    "........",
+    ".OeO....",
+    ".OeaO...",
+    "OOeaaOOO",
+    "OsOeaOss",
+    "OssOOOss",
+    "OsaWasss",
+    "OsaOassc",
+    "OsaOaccp",
+    "OsrOrccm",
+    ".OsssccW",
+    "..OcWcWc",
+    "...OcWcc",
 ])
-# back (up) body: crown and back covered in quills, ear backs with a glowing rim
+# back (up): ears with glowing rims from behind, tousled fur
 CK_BACK = mirror_half([
     "........",
-    ".O......",
-    ".OO..O.O",
-    ".OsO.OQO",
-    ".OseOQQQ",
-    "OOseQQQQ",
-    "OQOOQQQQ",
+    "........",
+    "........",
+    ".OsO....",
+    ".OseO...",
+    "OOseeOOO",
+    "OQOseOQQ",
+    "OQQOOOQQ",
     "OQQQQQQQ",
     "OQQQQQQQ",
-    ".OQQQQQQ",
-    ".OQQQQQQ",
+    "OQQQQQQQ",
+    "OQQQQQQQ",
     ".OQQQQQQ",
     "..OQQQQQ",
-    ".eOQQQQQ",
-    "eaROQQQQ",
+    "...OQQQQ",
 ])
+# little gliding membranes at the shoulders (left half, 12 cols x 7 rows; x 4..15, drawn under the body)
+MEMB_F = mirror_half([r + "...." for r in [
+    "....RRRR",
+    "...RaaeR",
+    "..RaareR",
+    ".RaarreR",
+    "RaareeRR",
+    "RaRRaRR.",
+    "RR..RR..",
+]])
 CK_FEET_FRONT = {   # row y=31 (and lifted foot at y=30); x relative to cell x 8
     None: [(".RROttOOOOttORR.", 0)],
     "L": [("....tt..........", -1), (".RRO__OOOOttORR.", 0)],
     "R": [("..........tt....", -1), (".RROttOOOO__ORR.", 0)],
 }
-# flame crest (forehead), 4 phases of flicker; drawn at cell x 14, y 15
+# forehead flame crest (5 rows), 4 phases of flicker; cell x 14, y 15
 CK_CREST = [
-    ["..y.", ".yR.", "Ray.", ".Rr.", "....", "...."],
-    [".y..", ".Ry.", ".ryR", ".rR.", "....", "...."],
-    ["..y.", ".yR.", "Ray.", ".Rr.", "....", "...."],
-    ["...y", "..yR", ".Ray", ".Rr.", "....", "...."],
+    ["..y.", ".yy.", "RyaR", ".Rr.", ".RR."],
+    [".y..", ".yy.", ".yaR", ".Rr.", ".RR."],
+    ["..y.", ".yy.", "RyaR", ".Rr.", ".RR."],
+    ["...y", ".yy.", "RayR", ".Rr.", ".RR."],
+]
+# small flame burst on each ear tip (3 rows x 4 cols), left ear; right ear is the mirror
+CK_EARFLAME = [
+    [".y..", ".yaR", "RraR"],
+    ["y...", ".ya.", "RraR"],
+    [".y..", ".yaR", "RraR"],
+    ["..y.", ".yaR", "RraR"],
 ]
 # big flame tail curling up behind the right side (front view); cell x 21, y 14
 _TF = ["..R....", ".RyR.R.", ".RyRRyR", "RyWyRyR", "RyWyyrR", "RryyarR", ".RrarR.", ".RDrR..", "RDrR...", "DRR...."]
@@ -170,19 +188,25 @@ CK_TAIL_F = [
 CK_SIDE = [
     "..O.............",
     "..OO............",
-    "..OeO..O.O.O....",
-    "..OeaOOQOQOQO...",
-    ".OOeaOQQQQQQQO..",
-    ".OsOeOQQQQQQQQO.",
-    "OsSSsOQQQQQQQQO.",
-    "OsOOOsQQQQQQQQQO",
-    "OswOasQQQQQQQQQO",
+    "..OeO...........",
+    "..OeaOOOOOO.....",
+    ".OOeaOQQQQQQO...",
+    ".OsOeOQQQQQQQO..",
+    "OsOOOOQQQQQQQQO.",
+    "OsaWasQQQQQQQQQO",
+    "OsaOasQQQQQQQQQO",
     "pcaOasQQQQQQQQQO",
-    "OmcrrsOQQQQQQQO.",
+    "OcrOrsOQQQQQQQO.",
     ".OcncOeaaaeaOO..",
     "..OOnOReeeeR....",
     "...OnORRRRR.....",
     "...OO...........",
+]
+MEMB_S = [   # flank membrane, over the body; cell x 13, y 24
+    ".RRRR.",
+    "RaaaeR",
+    "RaeerR",
+    ".RrrR.",
 ]
 CK_FEET_SIDE = {   # rows y=30..31 relative to cell x 6 (near + far legs)
     0: ["...Ot.....Ot....", "..OttO...OttO..."],
@@ -197,11 +221,11 @@ CK_TAIL_S = [
     ["....R...", "...RyRR.", "..RyRRyR", ".RyWyyyR", ".RyWyyrR", ".RryyarR", "RryarR..", "RrarR...", "RDrR....", "DRR....."],
     ["...R..R.", "..RyRRyR", "..RyRRyR", ".RyWyRrR", ".RyWyyrR", ".RryyarR", "RryarR..", "RrarR...", "RDrR....", "DRR....."],
 ]
-CK_CREST_S = [   # forehead flame in front of the ear; cell x 5, y 18
-    ["..y.", ".yR.", ".ry.", "..R."],
-    [".y..", ".Ry.", ".rR.", "..R."],
-    ["..y.", ".yR.", ".ry.", "..R."],
-    ["...y", "..yR", ".ry.", "..R."],
+CK_CREST_S = [   # forehead flame behind the ear on the crown; cell x 11, y 15
+    ["..y.", ".yy.", "RyaR", ".Rr."],
+    [".y..", ".yy.", ".yaR", ".Rr."],
+    ["..y.", ".yy.", "RyaR", ".Rr."],
+    ["...y", ".yy.", "RayR", ".Rr."],
 ]
 
 
@@ -210,25 +234,31 @@ def cinderkin_frame(view, phase, bob, step):
     if view in ("down", "up"):
         tail = CK_TAIL_F[phase]
         if view == "down":
-            f.layer(tail, 21, 14 + bob, CK)
+            f.layer(tail, 24, 19 + bob, CK)
+        f.layer(MEMB_F, 4, 22 + bob, CK)
         f.layer(CK_BACK if view == "up" else CK_FRONT, 8, 16 + bob, CK_FQ)
         for row, dy in CK_FEET_FRONT[step]:
             f.layer([row], 8, 31 + dy, CK)
         if view == "down" and phase == 3 and step is None:   # blink: lids closed
-            for x in (11, 12, 13, 18, 19, 20):
-                f.put(x, 25 + bob, "stone_light"); f.put(x, 26 + bob, "outline")
-                f.put(x, 27 + bob, "stone_light" if x in (11, 20) else "cream")
-        f.layer(CK_CREST[phase], 14, 14 + bob, CK)
+            for x in (10, 11, 12, 19, 20, 21):
+                f.put(x, 24 + bob, "stone_light"); f.put(x, 25 + bob, "stone_light")
+                f.put(x, 26 + bob, "outline"); f.put(x, 27 + bob, "stone_light")
+        f.layer(CK_CREST[phase][1:], 14, 18 + bob, CK)
+        f.layer(CK_EARFLAME[phase][1:], 8, 17 + bob, CK)
+        f.layer([r[::-1] for r in CK_EARFLAME[(phase + 2) % 4][1:]], 20, 17 + bob, CK)
         if view == "up":
-            f.layer([r[::-1] for r in tail], 4, 14 + bob, CK)   # tail seen in front, over the back
+            f.layer([r[::-1] for r in tail], 1, 19 + bob, CK)   # tail seen in front, over the back
     else:
         f.layer(CK_TAIL_S[phase], 19, 12 + bob, CK)
         f.layer(CK_SIDE, 6, 16 + bob, CK_SQ)
+        f.layer(MEMB_S, 13, 24 + bob, CK)
         f.layer(CK_FEET_SIDE[step], 6, 30, CK)
         if phase == 3 and step == 0:   # blink
             for x in (8, 9, 10):
-                f.put(x, 24 + bob, "stone_light"); f.put(x, 25 + bob, "outline")
-        f.layer(CK_CREST_S[phase], 5, 18 + bob, CK)
+                f.put(x, 23 + bob, "stone_light"); f.put(x, 24 + bob, "stone_light")
+                f.put(x, 25 + bob, "outline"); f.put(x, 26 + bob, "stone_light")
+        f.layer(CK_CREST_S[phase], 12, 15 + bob, CK)
+        f.layer(CK_EARFLAME[phase], 7, 15 + bob, CK)
     return f
 
 

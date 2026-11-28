@@ -6,7 +6,7 @@ Outputs (relative to repo root):
   assets/sprites/item_wet_waxweed.png       16x16 item icon (Wet Waxweed)
 
 Every opaque pixel comes from tools/art/palette.py; alpha is only 0 or 255.
-Cinderkin is a hedgehog x sugar glider (lore): quills on the crown/back, glider ears, eyes and membranes.
+Cinderkin: cat-like kit with sugar-glider eyes, ears and membranes, plus fire (stage-2 portrait).
 Shapes are rasterised with aliased (hard-edged) Pillow primitives into masks, then
 shaded and outlined per part, so nothing is ever anti-aliased or resampled.
 Usage:  python3 tools/art/gen_cinderkin.py [--preview DIR]
@@ -221,34 +221,27 @@ def build_portrait():
         cv.put(x, 47, CHEST); cv.put(x + 1, 46, CHEST)
     for x, y in ((26, 56), (27, 57), (36, 55), (37, 56), (31, 60), (32, 61), (24, 61), (40, 60)):
         cv.put(x, y, CHEST_D)
-    # hedgehog quills (Cinderkin = hedgehog x sugar glider): a fan of short grey-brown spines
-    # behind the crown and over the shoulders; ears and head are painted over their bases
-    angs = [152, 168, 184, 200, 214, 248, 262, 278, 292, 326, 340, 356, 12, 28]
-    for ang in angs:
-        a = math.radians(ang)
-        ux, uy = math.cos(a), math.sin(a)
-        px_, py_ = -uy, ux
-        bx, by = 31.5 + ux * 17, 32 + uy * 15.5
-        ln = 12 if 240 < ang < 300 else 14
-        tip = (bx + ux * ln, by + uy * ln)
-        sp = cv.poly([(bx + px_ * 5.5, by + py_ * 5.5), tip, (bx - px_ * 5.5, by - py_ * 5.5)])
-
-        def qf(x, y, tip=tip, bx=bx, by=by, ux=ux, uy=uy):
-            if math.dist((x, y), tip) < 3.2:
-                return "stone_pale"
-            side = (x - bx) * uy - (y - by) * ux   # which side of the spine axis
-            return FUR if side < -0.5 else ("brown_mid" if side > 0.8 else FUR_D)
-        cv.part(sp, qf, outer="outline", inner="outline")
     # ears
     for side in (0, 1):
         def X(x):
             return x if side == 0 else 63 - x
-        e = cv.poly([(X(1), 1), (X(26), 15), (X(13), 33)])
+        e = cv.poly([(X(5), 7), (X(27), 19), (X(11), 34)])
         cv.part(e, banded(e, FUR_L, FUR, FUR_D), outer="outline", inner="outline")
-        ie = cv.poly([(X(4.5), 5), (X(22.5), 16), (X(13.5), 29)])
+        ie = cv.poly([(X(7), 11.5), (X(24), 19), (X(12.5), 31)])
         d = depth(ie)
         cv.part(ie, lambda x, y: ["ember_glow", "ember_glow", "ember_orange", "ember_amber",
                                   "ember_yellow", "ember_cream"][min(5, d[(x, y)])], outer=None)
+        # moth-leaf veins: a midrib and branches from the ear base fanning toward the rim
+        base = (X(13), 30)
+        for tx, ty in ((8, 14), (11, 15), (15, 17), (19, 18.5), (22, 19), (9, 20)):
+            for k in range(0, 21):
+                px_, py_ = round(base[0] + (X(tx) - base[0]) * k / 20), round(base[1] + (ty - base[1]) * k / 20)
+                if (px_, py_) in ie and d[(px_, py_)] >= 1 and k > 3:
+                    cv.put(px_, py_, "ember_deep" if k % 3 else "ember_orange")
+        # flame burst on the ear tip
+        etip = cv.stroke([(X(5.5), 9), (X(5), 5), (X(6.5), 0.5)], 2.4, 0.4)
+        etip |= cv.stroke([(X(7.5), 9), (X(9), 6), (X(11), 4.5)], 1.3, 0.3)
+        flame(cv, etip, hot=0)
         # fur tufts along the inner ear rim
         for t in range(3):
             tx, ty = X(13 + t * 2), 27 - t
@@ -262,12 +255,10 @@ def build_portrait():
     mz |= cv.poly([(14, 46), (10, 48), (17, 49)]) | cv.poly([(49, 46), (53, 48), (46, 49)])
     cv.part(mz, lambda x, y: CHEST_D if y > 48 or x > 44 else CHEST, outer=None)
     tufts(cv, head, [(14, 40), (13, 42), (49, 40), (50, 42), (31, 14), (33, 15), (29, 16)], FUR_L)
-    # short quill strokes over the crown, leaning outward from the forehead
-    for x0, y0, dx in ((22, 18, -1), (25, 16, -1), (28, 15, -1), (36, 15, 1), (39, 16, 1), (42, 18, 1),
-                       (19, 21, -1), (45, 21, 1)):
-        for k in range(3):
-            if (x0 + dx * k, y0 - k) in head:
-                cv.put(x0 + dx * k, y0 - k, "brown" if k < 2 else FUR_L)
+    # tousled fur (the only hedgehog hint): a few darker flecks on the crown
+    for x, y in ((24, 20), (27, 18), (37, 18), (40, 20), (22, 24), (42, 24), (30, 15), (34, 15)):
+        if (x, y) in head:
+            cv.put(x, y, FUR_D)
     # forehead dark mark under the crest
     for y in range(17, 24):
         for x in (30, 31, 32, 33):
@@ -298,6 +289,20 @@ def build_portrait():
     # whiskers (soft, short)
     for x, y in ((12, 38), (11, 38), (13, 41), (12, 42)):
         cv.put(x, y, FUR_D); cv.put(63 - x, y, FUR_D)
+    # fluffy cream ruff: tufts breaking the cheek and chest outline
+    for x, y in ((9, 44), (8, 46), (9, 48), (10, 50), (54, 44), (55, 46), (54, 48),
+                 (53, 50)):
+        cv.put(x, y, CHEST); cv.put(x + (1 if x < 32 else -1), y, CHEST)
+        cv.put(x, y + 1, "outline" if (x, y + 1) not in cv.px else CHEST_D)
+    # wing veins radiating from the shoulders
+    for side in (0, 1):
+        def X(x):
+            return x if side == 0 else 63 - x
+        for tx, ty in ((2, 55), (4, 59), (8, 62), (3, 52)):
+            for k in range(0, 15):
+                px_, py_ = round(X(14) + (X(tx) - X(14)) * k / 14), round(50 + (ty - 50) * k / 14)
+                if cv.px.get((px_, py_)) in ("ember_glow", "ember_orange", "ember_amber") and k > 2:
+                    cv.put(px_, py_, "ember_deep")
     # flame crest
     cr = cv.stroke([(31.5, 18), (31, 12), (33, 7), (35, 2)], 3.2, 0.5)
     cr |= cv.stroke([(29, 16), (27, 11), (26.5, 8)], 1.8, 0.4)
