@@ -1,4 +1,4 @@
-# MBOA Art Notes (Milestone 1, 1b polish, creatures, slice 3 Woodland, Woodland trees)
+# MBOA Art Notes (Milestone 1, 1b polish, creatures, slice 3 Woodland, Woodland trees, creature size classes)
 
 Style: strict 16-bit, cozy, Stardew-like. Clean pixels, no anti-aliasing, no blur,
 one pixel scale. Colored (plum-brown / dark green / dark red) outlines, never pure black.
@@ -57,13 +57,18 @@ one pixel scale. Colored (plum-brown / dark green / dark red) outlines, never pu
 - Both take `--preview DIR` for 8x nearest-neighbor previews outside the repo
   (`tools/art/preview_m1b.py` also renders a mock farm scene and a mock HUD).
 - Do not hand-edit the PNGs; change the generator. M1b added no palette colors (0-31 only).
-- `python3 tools/art/gen_cinderkin.py` writes the Cinderkin sheet, portrait and Wet Waxweed icon (Pillow, optional `--preview DIR`).
+- `python3 tools/art/gen_creature_sizes.py` draws every creature overworld sheet at its size
+  class (cinderkin Tiny, moss_bun Small, blue_jay Medium, bramble_cub Large; see "Creature size
+  classes"). Optional `--preview DIR`; `preview_creature_sizes.py` renders `sizes_lineup.png`
+  (all four beside the player on a 16 px grid at 1x/4x/8x) and `sizes_<name>.png` (8x sheets).
+- `python3 tools/art/gen_cinderkin.py` writes the Cinderkin portrait and Wet Waxweed icon, and
+  re-writes cinderkin.png from `gen_creature_sizes.py` (identical output; optional `--preview DIR`).
 - `python3 tools/art/gen_slice3_woodland.py` writes the Woodland tileset, the composed room
   background, the trap sheet and the bait icon (optional `--preview DIR`; `preview_slice3.py`
   renders a tiling test and a mock room with traps, bait, player and Cinderkin).
   `python3 tools/art/palette.py` rewrites the swatch after palette changes.
-- `python3 tools/art/gen_slice3_creatures.py` writes the Woodland creature sheets and portraits
-  (moss_bun, blue_jay, bramble_cub). It takes an optional `--preview DIR`, and
+- `python3 tools/art/gen_slice3_creatures.py` writes the Woodland creature portraits
+  (moss_bun, blue_jay, bramble_cub) and re-writes their sheets from `gen_creature_sizes.py`. It takes an optional `--preview DIR`, and
   `preview_slice3_creatures.py` renders the 8x previews and a line-up next to the Cinderkin.
 - `python3 tools/art/gen_slice3_buildings.py` writes the pasture tileset, the Woodland habitat
   plot (full, ground and objects layers) and the barn stages. It takes an optional
@@ -161,28 +166,31 @@ Tiles 0-7 and 13-18 are fully opaque ground tiles; 8-12 and 24-55 belong on a la
 | 3 | harvest-ready (turnip-style root) |
 Transparent background; draw on a layer above tilled/watered soil (tiles 4/5).
 
-## assets/sprites/cinderkin.png (256x128, 32x32 frames, 8 columns x 4 rows)
-Cinderkin (Critter + Fire), first creature sprite. **32x32**, not 16x16: at 16x16 the big
-ears with their glow, the eyes, the membranes, the crest and the flame tail could not all stay
-readable, so it uses the starter-monster default of 32x32 (2x2 tiles).
+## assets/sprites/cinderkin.png (256x128, 32x32 frames, 8 columns x 4 rows) - Tiny class
+Cinderkin (Critter + Fire). **Design basis: a hedgehog x sugar glider** (lore): rounded hedgehog
+body with short grey-brown quills on the crown and back, cream face and belly, big amber eyes,
+big pointed ears glowing orange inside, small orange-lit gliding membranes between the limbs,
+plus the flame crest and the big flame tail. Drawn at the **Tiny** size class (see "Creature
+size classes"): head + body about 12x10 px inside the 32x32 cell; ears, crest and tail extend.
 - Same layout as `player_base.png`. Rows (direction): 0 = down, 1 = left, 2 = right
   (mirror of left), 3 = up.
-- Columns: 0-3 = idle frames 1-4 (flame tail/crest flicker, ear glow pulse, 1px breathing
-  bob on frames 3-4), 4-7 = walk/scurry frames 1-4 (alternating feet, 1px bounce,
-  membranes flap up on frames 1-3).
+- Columns: 0-3 = idle frames 1-4 (flame tail/crest flicker, 1px breathing bob on frames 3-4,
+  blink on frame 4), 4-7 = walk/scurry frames 1-4 (alternating feet, 1px bounce).
 - Frame index = row * 8 + col: idle down 0-3, walk down 4-7, idle left 8-11, walk left
   12-15, idle right 16-19, walk right 20-23, idle up 24-27, walk up 28-31.
-- Suggested speeds: idle 6 fps (flame flicker reads better a bit faster than the player),
-  walk 8 fps, both looping.
+- Suggested speeds: idle 6 fps, walk 8 fps, both looping.
 - Feet sit on the bottom pixel row (y = 31). Origin/pivot at bottom-center (16, 32), i.e.
   AnimatedSprite2D offset (0, -16) with the node at the creature's feet. Body footprint is
-  about x 7-24, so it collides like one 16x16 tile; ears/tail/membranes overhang.
-- No separate glide row yet; the walk cycle doubles as a short hop-glide. A spread-wing glide
-  row (row 4) can be appended later without moving existing indices.
+  about x 9-22 (under one tile); ears/tail/membranes overhang. `cinderkin_frames.tres` is
+  unchanged (same 32x32 frames and indices).
+- No separate glide row yet; a spread-membrane glide row (row 4) can be appended later
+  without moving existing indices.
 
 ## assets/portraits/cinderkin_portrait.png (64x64)
 Bust/face view, transparent background (a few loose ember pixels around the head). Same
-palette; frame it with the dialogue/UI box like the NPC portraits.
+palette; frame it with the dialogue/UI box like the NPC portraits. Redrawn for the hedgehog x
+sugar glider design: a fan of grey-brown quills (pale tips) behind the crown and down both
+sides of the head, short quill strokes over the crown; ears, eyes, crest and membranes kept.
 
 ## Items
 - `assets/sprites/item_wet_waxweed.png` (16x16): Wet Waxweed, Cinderkin's favorite food.
@@ -433,19 +441,21 @@ as Woodland birds, so the bird is the existing `blue_jay` species. The Critter a
 are ART proposals (`docs/creatures/moss_bun.md`, `docs/creatures/bramble_cub.md`); Ledan may
 rename them. No palette colors were added (indices 0-41 only).
 
-| species | family | sheet (256x128) | portrait (64x64) | look / color identity |
+| species | family | sheet (size class) | portrait (64x64) | look / color identity |
 |---------|--------|-----------------|------------------|-----------------------|
-| moss_bun | Critter | assets/sprites/moss_bun.png | assets/portraits/moss_bun_portrait.png | small lop-eared rabbit: fawn `tan`/`sand` fur, cream belly, moss cap with a sprout, moss ear tips (green on fawn) |
-| blue_jay | Bird | assets/sprites/blue_jay.png | assets/portraits/blue_jay_portrait.png | round crested songbird: `blue` family, white face and belly, black necklace, barred wings/tail (blue on white) |
-| bramble_cub | Beast | assets/sprites/bramble_cub.png | assets/portraits/bramble_cub_portrait.png | chunky bear cub on all fours: `brown_mid` fur, tan muzzle, cream chest crescent, bramble crown with red berries (brown + red/green) |
+| moss_bun | Critter | assets/sprites/moss_bun.png (Small, 256x128) | assets/portraits/moss_bun_portrait.png | small lop-eared rabbit: fawn `tan`/`sand` fur, cream belly, moss cap with a sprout, moss ear tips (green on fawn) |
+| blue_jay | Bird | assets/sprites/blue_jay.png (Medium, 256x128) | assets/portraits/blue_jay_portrait.png | round crested songbird: `blue` family, white face and belly, black necklace, barred wings/tail (blue on white) |
+| bramble_cub | Beast | assets/sprites/bramble_cub.png (Large, 512x256) | assets/portraits/bramble_cub_portrait.png | chunky bear cub on all fours: `brown_mid` fur, tan muzzle, cream chest crescent, bramble crown with red berries (brown + red/green) |
 
-- 32x32 frames, 8 columns x 4 rows. Rows: 0 = down, 1 = left, 2 = right (pixel mirror of
+- 8 columns x 4 rows of 32x32 frames (moss_bun, blue_jay) or **64x64 frames (bramble_cub,
+  Large)**. Rows: 0 = down, 1 = left, 2 = right (pixel mirror of
   left), 3 = up. Columns 0-3 = idle, 4-7 = walk/move. Frame index = row * 8 + col (idle down
   0-3, walk down 4-7, idle left 8-11, walk left 12-15, idle right 16-19, walk right 20-23,
   idle up 24-27, walk up 28-31), the same as cinderkin.png.
 - Speeds: idle 6 fps, walk 8 fps, both looping.
-- Pivot bottom-center (16, 32): AnimatedSprite2D `centered = true`, `offset = (0, -16)`, with the
-  node at the creature's feet. Grounded frames stand on y = 31.
+- Pivot bottom-center (16, 32) for 32x32 cells, (32, 64) for bramble_cub's 64x64 cells:
+  AnimatedSprite2D `centered = true`, `offset = (0, -16)` / `(0, -32)`, with the node at the
+  creature's feet. Grounded frames stand on the last row (y = 31 / y = 63).
 - Idle: 1 px breathing dip on frames 3-4 (bob 0,0,1,1), plus a blink (bun/cub frame 4, jay
   frame 3), the bun's nose twitch, the jay's crest sway and tail flick, and the cub's ear flick.
 - Walk:
@@ -454,12 +464,11 @@ rename them. No palette colors were added (indices 0-41 only).
   - **blue_jay hop-flutters**: crouch, then wings out (2 px up), wings raised (3 px up), and
     wings out on landing (1 px up). Legs tuck in the air. There is no flight row; it was skipped
     to keep the 256x128 layout (a row 4 could be appended later without moving indices).
-  - **bramble_cub lumbers**: alternating strides (front paw lifts in down/up; legs scissor in
-    the side view) with a 1 px body dip on the passing frames. Feet stay on y = 31.
-- Size feel: the bun is the smallest (body about 14 px wide, fits one tile). The jay is a
-  compact bird whose body starts 4 px lower than the frame top, leaving headroom for its hops.
-  The cub fills about 30x31 px and reads as the heavy one. All of them share the Cinderkin
-  pivot, so they line up on the same ground line.
+  - **bramble_cub lumbers**: alternating strides (front paw lifts 3 px in down/up; legs scissor
+    4 px in the side view) with a 1 px body dip on the passing frames. Feet stay on y = 63.
+- Size feel: see "Creature size classes". The bun is about 16 px (one tile), the jay about
+  24-26 px with its crest (farmer height is 27), the cub about 48x50 px (3 tiles wide). All
+  share the bottom-centre pivot, so they line up on the same ground line.
 - Portraits: bust/face, transparent background, same palette and lighting as
   cinderkin_portrait.png.
 
@@ -546,8 +555,37 @@ descriptive.
   at (32,84). The 80x80 frame fits it with its bottom-centre at (32, 72) + 8 px of overhang
   on each side.
 
+## Creature size classes
+Every creature has a size class (user ruling). The class sets how big the creature is drawn and
+which cell size its sheet uses. Every sheet keeps the Cinderkin layout (rows down/left/right/up,
+right = pixel mirror of left; cols 0-3 idle, 4-7 walk; frame index = row * 8 + col) and a
+bottom-centre pivot with the feet on the cell's last row. Nothing is resampled: each class is
+redrawn at its size, and all classes share the same 1x pixel scale as tiles and the player.
+
+| class | drawn size (head + body) | tiles | cell | sheet | pivot (anchor) | Sprite2D / AnimatedSprite2D offset | examples |
+|-------|--------------------------|-------|------|-------|----------------|-----------------------------------|----------|
+| Tiny | ~8-12 px (ears/crest/tail may extend) | half a tile | 32x32 | 256x128 | (16, 32) | (0, -16) | cinderkin |
+| Small | ~16 px | one tile | 32x32 | 256x128 | (16, 32) | (0, -16) | moss_bun |
+| Medium | ~24-32 px (farmer height; birds sit at the low end) | 1.5-2 tiles | 32x32 | 256x128 | (16, 32) | (0, -16) | blue_jay |
+| Large | ~48 px+ | 2-3 tiles | 64x64 | 512x256 | (32, 64) | (0, -32) | bramble_cub |
+
+- Measured idle-down heights (visible pixels, extras included): cinderkin 18, moss_bun 16,
+  blue_jay 26, bramble_cub 50. The player frame is 16x32 with a 27 px tall farmer.
+- Godot: `centered = true`, node at the creature's feet; 32-cell offset (0, -16), 64-cell
+  offset (0, -32). For SpriteFrames, build Large sheets with a 64x64 frame size
+  (`build_art_resources.gd` currently builds only cinderkin_frames.tres at 32x32).
+- Collision/footprint: Tiny and Small fit one tile; Medium about one tile at the feet; Large
+  about 2x1.5 tiles at the feet (the cub's paws span x 13-51 of its 64 cell).
+- **Recommendation for Cody:** add a `size_class` field to `SpeciesData`
+  (`enum SizeClass { TINY, SMALL, MEDIUM, LARGE }`), and derive the frame size (32 or 64), the
+  sprite offset ((0, -16) or (0, -32)) and the default collision/footprint from it, so new
+  species only need the sheet and the class. Current values: cinderkin TINY, moss_bun SMALL,
+  blue_jay MEDIUM, bramble_cub LARGE.
+- Tests: `tests/test_art.gd` `CREATURE_SIZES` checks each sheet's cell size and idle-down
+  height range and that the classes stay ordered.
+
 ## Coming later
-- Starter monsters default to **32x32** frames and follow the Cinderkin sheet layout
+- New creatures pick a size class first (above), then follow the Cinderkin sheet layout
   (direction rows, 4 idle + 4 walk columns), transparent PNG sheets in `assets/sprites/`.
 - NPC portraits 64x64 in `assets/portraits/`. Still to come: inventory panel and clock face art
   (the HUD panel above holds the clock text for now).

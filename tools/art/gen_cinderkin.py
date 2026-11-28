@@ -1,11 +1,12 @@
 """Cinderkin creature art generator (procedural, pixel-level, reproducible).
 
 Outputs (relative to repo root):
-  assets/sprites/cinderkin.png              32x32 frames, 8 cols x 4 rows (down, left, right, up)
+  assets/sprites/cinderkin.png              Tiny class, 32x32 frames, 8 cols x 4 rows (drawn by gen_creature_sizes.py)
   assets/portraits/cinderkin_portrait.png   64x64 bust portrait, transparent background
   assets/sprites/item_wet_waxweed.png       16x16 item icon (Wet Waxweed)
 
 Every opaque pixel comes from tools/art/palette.py; alpha is only 0 or 255.
+Cinderkin is a hedgehog x sugar glider (lore): quills on the crown/back, glider ears, eyes and membranes.
 Shapes are rasterised with aliased (hard-edged) Pillow primitives into masks, then
 shaded and outlined per part, so nothing is ever anti-aliased or resampled.
 Usage:  python3 tools/art/gen_cinderkin.py [--preview DIR]
@@ -162,215 +163,12 @@ def flame_tail(cv, path, r0, r1, tongues, phase):
 
 
 # --------------------------------------------------------------------------
-# Cinderkin overworld (32x32 frames). Feet on y = 31, pivot bottom-centre (16, 32).
+# Cinderkin colours (shared with the portrait). The overworld sheet is drawn at its size class
+# (Tiny) by gen_creature_sizes.py.
 # --------------------------------------------------------------------------
 
 FUR, FUR_L, FUR_D = "stone_light", "stone_pale", "stone"
 CHEST, CHEST_D = "cream", "sand"
-MEMB, MEMB_L = "ember_glow", "ember_amber"
-
-
-def flick(phase, a=1.0):
-    """Small deterministic flame wobble per idle/walk phase (0-3)."""
-    return [0, 1, 0, -1][phase % 4] * a
-
-
-def membrane(cv, pts, dy=0):
-    m = cv.poly([(x, y + dy) for x, y in pts])
-    d = depth(m)
-
-    def f(x, y):
-        # bright lit rim on the outer/lower edge, glowing body, fur-brown near the arm
-        if d[(x, y)] == 0 and ((x, y + 1) not in m or (x - 1, y) not in m and (x + 1, y) not in m):
-            return MEMB_L
-        return MEMB if d[(x, y)] < 2 else "ember_orange"
-    cv.part(m, f, outer="red_dark", inner="red_dark")
-
-
-def eye(cv, x0, y0, w=4, h=5, look=0):
-    m = cv.ellipse(x0, y0, x0 + w - 1, y0 + h - 1)
-    cv.part(m, lambda x, y: "ember_amber" if y < y0 + h - 2 else "ember_orange",
-            outer="outline", inner="outline")
-    cx = x0 + w // 2 + look
-    for y in range(y0 + 1, y0 + h - 1):
-        cv.put(cx - 1 + (1 if look > 0 else 0), y, "outline")
-    cv.put(x0 + (1 if look >= 0 else w - 2), y0 + 1, "white_warm")
-    cv.put(cx + (0 if look > 0 else 0), y0 + h - 2, "ember_yellow")
-
-
-def front(phase=0, bob=0, step=None, flap=0, back=False):
-    """Down-facing (back=False) or up-facing (back=True) Cinderkin."""
-    cv = Canvas(32, 32)
-    b = bob
-    # tail: plume curling up on the right behind the body (in front when seen from behind)
-    w = flick(phase)
-    tail_pts = [(17, 27 + b), (23, 27 + b), (27, 23 + b), (28 + w * 0.5, 18 + b), (26 + w, 13 + b)]
-
-    def draw_tail():
-        t = flame_tail(cv, tail_pts, 3.8, 1.0,
-                       [(1, 0.6, 3, -3, 1.6), (2, 0.5, 3, -2, 1.4), (3, 0.3, 2, -3, 1.2),
-                        (0, 0.7, 1, 3, 1.2), (2, 0.9, -3, -1, 1.2)], phase)
-        flame(cv, t, hot=0)
-
-    if not back:
-        draw_tail()
-    # membranes (spread a little, lit edges)
-    fy = -flap
-    wing = [(12, 17), (5, 17 + fy), (1, 20 + fy * 2), (3, 23 + fy), (5, 22 + fy), (7, 25),
-            (9, 24), (12, 27)]
-    membrane(cv, wing, b)
-    membrane(cv, [(31 - x, y) for x, y in wing], b)
-    # ears: big pointed, glowing inside
-    for side in (0, 1):
-        def X(x):
-            return x if side == 0 else 31 - x
-        e = cv.poly([(X(1), 1 + b), (X(13), 7 + b), (X(5), 14 + b)])
-        cv.part(e, shaded(e, FUR, FUR_L, FUR_D), outer="outline")
-        if not back:
-            ie = cv.poly([(X(3), 3 + b), (X(11.5), 7.5 + b), (X(6), 12.5 + b)])
-            ie_d = depth(ie)
-            cv.part(ie, lambda x, y: "ember_glow" if ie_d[(x, y)] == 0 else
-                    ("ember_amber" if phase % 2 == 0 or ie_d[(x, y)] > 1 else "ember_yellow"),
-                    outer=None)
-        else:
-            rim = cv.poly([(X(1.5), 1.5 + b), (X(3), 2.5 + b), (X(5.5), 13 + b), (X(5), 14 + b)])
-            cv.part(rim, "ember_glow", outer=None)
-    # body
-    body = cv.ellipse(10, 17 + b, 21, 30)
-    cv.part(body, shaded(body, FUR, FUR_L, FUR_D), outer="outline", inner="outline")
-    if not back:
-        ch = cv.ellipse(12, 19 + b, 19, 29)
-        cv.part(ch, lambda x, y: CHEST_D if (x, y + 1) not in ch else CHEST, outer=None)
-    # feet
-    for fx, lift in ((10, step == "L"), (18, step == "R")):
-        fm = cv.ellipse(fx, 28 - lift, fx + 3, 31 - lift)
-        cv.part(fm, lambda x, y: "sand" if y < 31 - lift else "tan", outer="outline", inner="outline")
-        cv.put(fx + 1, 30 - lift, "skin_shadow")
-        cv.put(fx + 2, 30 - lift, "skin_shadow")
-    # front paws
-    if not back:
-        for px in (12, 18):
-            pm = cv.ellipse(px, 22 + b, px + 1, 24 + b)
-            cv.part(pm, "sand", outer=None, inner=None)
-            cv.put(px, 25 + b, "outline"); cv.put(px + 1, 25 + b, "outline")
-    # head
-    head = cv.ellipse(6, 6 + b, 25, 21 + b)
-    cv.part(head, shaded(head, FUR, FUR_L, FUR_D), outer="outline", inner=FUR_D)
-    if not back:
-        mz = cv.ellipse(9, 13 + b, 22, 21 + b) & head
-        mz = {p for p in mz if p[1] >= 15 + b or 11 <= p[0] <= 20} - {p for p in head if p[1] >= 21 + b}
-        cv.part(mz, lambda x, y: CHEST_D if (x, y + 1) not in mz else CHEST, outer=None)
-        # forehead stripe (concept: darker V mark under the crest)
-        for y in range(8, 11):
-            cv.put(15, y + b, FUR_D); cv.put(16, y + b, FUR_D)
-        eye(cv, 8, 10 + b, 5, 6)
-        eye(cv, 19, 10 + b, 5, 6)
-        cv.put(15, 16 + b, "pink"); cv.put(16, 16 + b, "pink")
-        cv.put(15, 17 + b, "skin_shadow"); cv.put(16, 17 + b, "skin_shadow")
-        for x, y in ((14, 18), (15, 19), (16, 19), (17, 18)):
-            cv.put(x, y + b, "brown_mid")
-        cv.put(10, 17 + b, "pink"); cv.put(21, 17 + b, "pink")  # blush
-    else:
-        # darker back-of-head stripe under the crest, lighter nape tufts
-        for y in range(8, 15):
-            cv.put(15, y + b, FUR_D); cv.put(16, y + b, FUR_D)
-        for x, y in ((11, 17), (12, 18), (19, 18), (20, 17), (13, 19), (18, 19)):
-            cv.put(x, y + b, "stone_pale")
-    # flame crest on the forehead
-    cw = flick(phase + 1)
-    cr = cv.stroke([(15.5, 8 + b), (15.5 + cw * 0.5, 5 + b), (16.5 + cw, 2 + b)], 2.0, 0.4)
-    cr |= cv.stroke([(14, 7 + b), (13.5 - cw * 0.5, 4 + b)], 1.0, 0.3)
-    flame(cv, cr, hot=1)
-    if back:
-        draw_tail()
-    return cv
-
-
-def side(phase=0, bob=0, step=0, flap=0):
-    """Left-facing Cinderkin (right is a mirror). step: 0 stand, 1/2 opposite strides."""
-    cv = Canvas(32, 32)
-    b = bob
-    w = flick(phase)
-    # big flame tail curling up behind (right side)
-    tail = flame_tail(cv, [(17, 26 + b), (23, 26 + b), (26, 22 + b), (26 + w * 0.5, 16 + b),
-                           (24 + w, 11 + b), (21 + w, 9 + b)], 3.8, 0.8,
-                      [(1, 0.7, 3, -2, 1.4), (2, 0.6, 4, -3, 1.4), (3, 0.5, 4, -3, 1.3),
-                       (4, 0.4, 3, -4, 1.2), (4, 0.9, 1, -4, 1.1), (3, 0.9, -3, -2, 1.0),
-                       (0, 0.8, 2, 3, 1.0)], phase)
-    flame(cv, tail)
-    # far ear (behind head), peeking out with a glowing edge
-    fe = cv.poly([(12, 10 + b), (20, 2 + b), (18, 13 + b)])
-    cv.part(fe, lambda x, y: "ember_glow" if (x + 1, y) not in fe else FUR, outer="outline")
-    # far legs
-    lx = {0: (0, 0), 1: (-2, 2), 2: (2, -2)}[step]
-    for fx in (8 + lx[1], 16 + lx[0]):
-        fm = cv.ellipse(fx, 28, fx + 3, 31)
-        cv.part(fm, "tan", outer="outline", inner="outline")
-    # body
-    body = cv.ellipse(7, 18 + b, 21, 30)
-    cv.part(body, shaded(body, FUR, FUR_L, FUR_D), outer="outline", inner="outline")
-    ch = cv.ellipse(6, 20 + b, 13, 30) & body
-    cv.part(ch, lambda x, y: CHEST_D if (x, y + 1) not in ch else CHEST, outer=None)
-    # membrane: stretched between front and back leg along the flank, scalloped edge
-    fy = -flap
-    membrane(cv, [(10, 21), (19, 20 + fy * 2), (22, 23 + fy), (20, 26), (18, 25), (16, 27),
-                  (14, 26), (11, 27)], b)
-    # near legs
-    for fx in (10 + lx[0], 18 + lx[1]):
-        fm = cv.ellipse(fx, 28, fx + 3, 31)
-        cv.part(fm, lambda x, y: "sand" if y < 31 else "tan", outer="outline", inner="outline")
-    # head
-    head = cv.ellipse(2, 7 + b, 18, 21 + b)
-    cv.part(head, shaded(head, FUR, FUR_L, FUR_D), outer="outline", inner="outline")
-    mz = cv.ellipse(1, 13 + b, 12, 21 + b) & head
-    cv.part(mz, lambda x, y: CHEST_D if (x, y + 1) not in mz else CHEST, outer=None)
-    # near ear (big, pointing up and back)
-    e = cv.poly([(10, 9 + b), (15, 1 + b), (17.5, 12 + b)])
-    cv.part(e, shaded(e, FUR, FUR_L, FUR_D), outer="outline", inner=FUR_D)
-    ie = cv.poly([(11.5, 9 + b), (14.8, 3.2 + b), (16.5, 11 + b)])
-    cv.part(ie, "ember_amber" if phase % 2 == 0 else "ember_yellow", outer=None, inner=None)
-    for p in ie:
-        if (p[0] - 1, p[1]) not in ie or (p[0], p[1] - 1) not in ie:
-            cv.put(*p, "ember_glow")
-    eye(cv, 3, 10 + b, 5, 6, look=0)
-    cv.put(1, 16 + b, "pink"); cv.put(1, 17 + b, "skin_shadow")
-    cv.put(3, 19 + b, "brown_mid"); cv.put(4, 19 + b, "brown_mid")
-    cv.put(7, 17 + b, "pink")
-    # crest
-    cw = flick(phase + 1)
-    cr = cv.stroke([(6, 8 + b), (6 + cw * 0.5, 5 + b), (7 + cw, 2 + b)], 1.8, 0.4)
-    cr |= cv.stroke([(4.5, 8 + b), (3.5 - cw * 0.5, 6 + b)], 0.9, 0.3)
-    flame(cv, cr, hot=1)
-    return cv
-
-
-IDLE_BOB = [0, 0, 1, 1]
-
-
-def creature_row(direction):
-    frames = []
-    if direction in ("down", "up"):
-        bk = direction == "up"
-        for i in range(4):
-            frames.append(front(i, IDLE_BOB[i], back=bk).image())
-        for i, (st, bb, fl) in enumerate(((("R"), 1, 1), (None, 0, 2), ("L", 1, 1), (None, 0, 0))):
-            frames.append(front(i, bb, step=st, flap=fl, back=bk).image())
-    else:
-        for i in range(4):
-            frames.append(side(i, IDLE_BOB[i]).image())
-        for i, (st, bb, fl) in enumerate(((1, 1, 1), (0, 0, 2), (2, 1, 1), (0, 0, 0))):
-            frames.append(side(i, bb, st, fl).image())
-        if direction == "right":
-            frames = [f.transpose(Image.FLIP_LEFT_RIGHT) for f in frames]
-    return frames
-
-
-def build_sheet():
-    sheet = Image.new("RGBA", (32 * 8, 32 * 4), TRANSPARENT)
-    for r, d in enumerate(("down", "left", "right", "up")):
-        for i, f in enumerate(creature_row(d)):
-            sheet.alpha_composite(f, (i * 32, r * 32))
-    return sheet
 
 
 # --------------------------------------------------------------------------
@@ -423,6 +221,24 @@ def build_portrait():
         cv.put(x, 47, CHEST); cv.put(x + 1, 46, CHEST)
     for x, y in ((26, 56), (27, 57), (36, 55), (37, 56), (31, 60), (32, 61), (24, 61), (40, 60)):
         cv.put(x, y, CHEST_D)
+    # hedgehog quills (Cinderkin = hedgehog x sugar glider): a fan of short grey-brown spines
+    # behind the crown and over the shoulders; ears and head are painted over their bases
+    angs = [152, 168, 184, 200, 214, 248, 262, 278, 292, 326, 340, 356, 12, 28]
+    for ang in angs:
+        a = math.radians(ang)
+        ux, uy = math.cos(a), math.sin(a)
+        px_, py_ = -uy, ux
+        bx, by = 31.5 + ux * 17, 32 + uy * 15.5
+        ln = 12 if 240 < ang < 300 else 14
+        tip = (bx + ux * ln, by + uy * ln)
+        sp = cv.poly([(bx + px_ * 5.5, by + py_ * 5.5), tip, (bx - px_ * 5.5, by - py_ * 5.5)])
+
+        def qf(x, y, tip=tip, bx=bx, by=by, ux=ux, uy=uy):
+            if math.dist((x, y), tip) < 3.2:
+                return "stone_pale"
+            side = (x - bx) * uy - (y - by) * ux   # which side of the spine axis
+            return FUR if side < -0.5 else ("brown_mid" if side > 0.8 else FUR_D)
+        cv.part(sp, qf, outer="outline", inner="outline")
     # ears
     for side in (0, 1):
         def X(x):
@@ -446,6 +262,12 @@ def build_portrait():
     mz |= cv.poly([(14, 46), (10, 48), (17, 49)]) | cv.poly([(49, 46), (53, 48), (46, 49)])
     cv.part(mz, lambda x, y: CHEST_D if y > 48 or x > 44 else CHEST, outer=None)
     tufts(cv, head, [(14, 40), (13, 42), (49, 40), (50, 42), (31, 14), (33, 15), (29, 16)], FUR_L)
+    # short quill strokes over the crown, leaning outward from the forehead
+    for x0, y0, dx in ((22, 18, -1), (25, 16, -1), (28, 15, -1), (36, 15, 1), (39, 16, 1), (42, 18, 1),
+                       (19, 21, -1), (45, 21, 1)):
+        for k in range(3):
+            if (x0 + dx * k, y0 - k) in head:
+                cv.put(x0 + dx * k, y0 - k, "brown" if k < 2 else FUR_L)
     # forehead dark mark under the crest
     for y in range(17, 24):
         for x in (30, 31, 32, 33):
@@ -579,8 +401,9 @@ def preview(outdir, outputs):
 
 
 def main():
+    import gen_creature_sizes   # Tiny-class overworld sheet (same deterministic output)
     outputs = {
-        "cinderkin": build_sheet(),
+        "cinderkin": gen_creature_sizes.build_cinderkin(),
         "cinderkin_portrait": build_portrait(),
         "item_wet_waxweed": build_waxweed(),
     }

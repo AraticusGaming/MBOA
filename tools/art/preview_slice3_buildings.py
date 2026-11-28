@@ -84,10 +84,12 @@ def farm_mock(outputs):
     pl = Image.open(ROOT / "assets/sprites/player_base.png").convert("RGBA").crop((0, 0, 16, 32))
     sprites.append((7 * T + 15, 5 * T, 6 * T - 16 + 16, pl))
     for name, (x, y) in (("moss_bun", (12 * T, 7 * T)), ("cinderkin", (14 * T + 8, 8 * T)),
-                         ("blue_jay", (22 * T, 8 * T + 4)), ("bramble_cub", (24 * T - 12, 8 * T + 12))):
+                         ("blue_jay", (17 * T, 8 * T + 4)), ("bramble_cub", (17 * T, 11 * T))):
         p = ROOT / f"assets/sprites/{name}.png"
         if p.exists():
-            sprites.append((y + 31, x, y, Image.open(p).convert("RGBA").crop((0, 0, 32, 32))))
+            sh = Image.open(p).convert("RGBA")
+            k = sh.width // 8   # 32 or 64 (Large) cells; keep the feet on the same ground line
+            sprites.append((y + 31, x - (k - 32) // 2, y - (k - 32), sh.crop((0, 0, k, k))))
     for _, x, y, im in sorted(sprites, key=lambda s: s[0]):
         scene.alpha_composite(im, (x, y))
     return scene

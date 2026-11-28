@@ -8,7 +8,7 @@
 | Family | Critter (GDD: "rabbits, rodents, foxes, and weasels") |
 | Biome | Woodland |
 | Favorite food | Carrot (placeholder, an existing farm crop) |
-| Art | `assets/sprites/moss_bun.png` (32x32 sheet, Cinderkin layout), `assets/portraits/moss_bun_portrait.png` |
+| Art | `assets/sprites/moss_bun.png` (Small size class: ~16 px in 32x32 cells, Cinderkin layout), `assets/portraits/moss_bun_portrait.png` |
 
 ## Look
 A small lop-eared forest rabbit with warm fawn fur, a cream belly and a fluffy white cottontail. A cushion of moss grows on its crown, with a two-leaf sprout. Its ear tips and the saddle on its back are mossy too. It has dark bead eyes and twitches its nose. It moves in short hops.

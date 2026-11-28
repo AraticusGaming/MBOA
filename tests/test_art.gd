@@ -14,8 +14,17 @@ const WOODLAND_ART := {
 	"res://assets/sprites/trap_basic.png": Vector2i(64, 16),
 	"res://assets/sprites/item_bait.png": Vector2i(16, 16),
 }
-## Slice 3 Woodland creatures: 256x128 sheets (Cinderkin layout) + 64x64 portraits.
+## Slice 3 Woodland creatures: Cinderkin-layout sheets (8x4 cells) + 64x64 portraits.
 const WOODLAND_CREATURES := ["moss_bun", "blue_jay", "bramble_cub"]
+## Creature size classes (ART_NOTES "Creature size classes"): species -> [cell px, min h, max h],
+## where h = visible height of the idle-down frame (ears/crest/tail included).
+## Tiny ~8-12 px body, Small ~16, Medium ~24-32, Large ~48+ (64x64 cells, everything else 32x32).
+const CREATURE_SIZES := {
+	"cinderkin": [32, 12, 20],
+	"moss_bun": [32, 14, 18],
+	"blue_jay": [32, 22, 30],
+	"bramble_cub": [64, 44, 56],
+}
 const BUILDING_ART := {
 	"res://assets/tilesets/pasture_tiles.png": Vector2i(128, 48),
 	"res://assets/sprites/habitat_woodland.png": Vector2i(64, 64),
@@ -39,6 +48,7 @@ func _run_tests() -> void:
 	_test_farm_tiles()
 	_test_woodland_art()
 	_test_woodland_creatures()
+	_test_creature_size_classes()
 	_test_buildings()
 	_test_trees()
 	await _test_player_animation()
@@ -214,12 +224,14 @@ func _test_trees() -> void:
 
 func _test_woodland_creatures() -> void:
 	for n in WOODLAND_CREATURES:
+		var cell: int = CREATURE_SIZES[n][0]
 		var sheet := load("res://assets/sprites/%s.png" % n) as Texture2D
 		var portrait := load("res://assets/portraits/%s_portrait.png" % n) as Texture2D
 		check(sheet != null and portrait != null, "%s sheet + portrait load" % n)
 		if sheet == null or portrait == null:
 			continue
-		check_eq(Vector2i(sheet.get_size()), Vector2i(256, 128), "%s.png size (8x4 frames of 32x32)" % n)
+		check_eq(Vector2i(sheet.get_size()), Vector2i(cell * 8, cell * 4),
+			"%s.png size (8x4 frames of %dx%d)" % [n, cell, cell])
 		check_eq(Vector2i(portrait.get_size()), Vector2i(64, 64), "%s_portrait.png size" % n)
 		var img := sheet.get_image()
 		if img.is_compressed():
@@ -229,32 +241,64 @@ func _test_woodland_creatures() -> void:
 			pimg.decompress()
 		check(_alpha_binary(img) and _alpha_binary(pimg), "%s alpha is only 0 or 255" % n)
 		check(pimg.detect_alpha() != Image.ALPHA_NONE, "%s portrait background is transparent" % n)
-		var empty := 0
-		for i in 32:
-			var r := img.get_region(Rect2i((i % 8) * 32, (i / 8) * 32, 32, 32))
-			if r.get_used_rect().size == Vector2i.ZERO:
-				empty += 1
-		check_eq(empty, 0, "%s: all 32 frames drawn" % n)
-		# Row 2 (right) is the mirror of row 1 (left).
-		var left := img.get_region(Rect2i(0, 32, 256, 32))
-		var right := img.get_region(Rect2i(0, 64, 256, 32))
-		left.flip_x()  # frame i of the flipped row is frame 7 - i, so compare frame-wise
-		var mirrored := true
-		for y in 32:
-			for x in 256:
-				var src := left.get_pixel((7 - x / 32) * 32 + x % 32, y)
-				var dst := right.get_pixel(x, y)
-				# fix_alpha_border changes RGB under transparent pixels; compare visible ones
-				if src.a8 != dst.a8 or (src.a8 > 0 and src != dst):
-					mirrored = false
-		check(mirrored, "%s: right row mirrors left" % n)
-		# Idle frames stand on the bottom row (pivot bottom-center (16, 32)).
-		var grounded := true
-		for row in 4:
-			var f := img.get_region(Rect2i(0, row * 32, 32, 32)).get_used_rect()
-			if f.end.y != 32:
-				grounded = false
-		check(grounded, "%s: idle frames touch y = 31" % n)
+		_check_creature_sheet(n, img, cell)
+
+
+## Shared sheet checks: 32 drawn frames, right row mirrors left, idle frames grounded.
+func _check_creature_sheet(n: String, img: Image, cell: int) -> void:
+	var empty := 0
+	for i in 32:
+		var r := img.get_region(Rect2i((i % 8) * cell, (i / 8) * cell, cell, cell))
+		if r.get_used_rect().size == Vector2i.ZERO:
+			empty += 1
+	check_eq(empty, 0, "%s: all 32 frames drawn" % n)
+	# Row 2 (right) is the mirror of row 1 (left).
+	var w := cell * 8
+	var left := img.get_region(Rect2i(0, cell, w, cell))
+	var right := img.get_region(Rect2i(0, cell * 2, w, cell))
+	left.flip_x()  # frame i of the flipped row is frame 7 - i, so compare frame-wise
+	var mirrored := true
+	for y in cell:
+		for x in w:
+			var src := left.get_pixel((7 - x / cell) * cell + x % cell, y)
+			var dst := right.get_pixel(x, y)
+			# fix_alpha_border changes RGB under transparent pixels; compare visible ones
+			if src.a8 != dst.a8 or (src.a8 > 0 and src != dst):
+				mirrored = false
+	check(mirrored, "%s: right row mirrors left" % n)
+	# Idle frames stand on the bottom row (pivot bottom-center (cell/2, cell)).
+	var grounded := true
+	for row in 4:
+		var f := img.get_region(Rect2i(0, row * cell, cell, cell)).get_used_rect()
+		if f.end.y != cell:
+			grounded = false
+	check(grounded, "%s: idle frames touch y = %d" % [n, cell - 1])
+
+
+func _test_creature_size_classes() -> void:
+	for n in CREATURE_SIZES:
+		var spec: Array = CREATURE_SIZES[n]
+		var cell: int = spec[0]
+		var sheet := load("res://assets/sprites/%s.png" % n) as Texture2D
+		check(sheet != null, "%s sheet loads" % n)
+		if sheet == null:
+			continue
+		check_eq(Vector2i(sheet.get_size()), Vector2i(cell * 8, cell * 4), "%s: %dx%d cells" % [n, cell, cell])
+		var img := sheet.get_image()
+		if img.is_compressed():
+			img.decompress()
+		var h := img.get_region(Rect2i(0, 0, cell, cell)).get_used_rect().size.y
+		check(h >= spec[1] and h <= spec[2], "%s: idle-down height %d px within %d-%d" % [n, h, spec[1], spec[2]])
+	# The classes stay ordered: Tiny < Small < Medium < Large.
+	var hs := []
+	for n in ["cinderkin", "moss_bun", "blue_jay", "bramble_cub"]:
+		var t := load("res://assets/sprites/%s.png" % n) as Texture2D
+		var c: int = CREATURE_SIZES[n][0]
+		var im := t.get_image()
+		if im.is_compressed():
+			im.decompress()
+		hs.append(im.get_region(Rect2i(0, 0, c, c)).get_used_rect().size.y)
+	check(hs[0] <= hs[1] + 4 and hs[1] < hs[2] and hs[2] < hs[3], "size classes ordered tiny<small<medium<large")
 
 
 func _test_player_frames() -> void:

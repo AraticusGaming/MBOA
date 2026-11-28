@@ -19,7 +19,8 @@ def up(img, s=S, bg=BG):
 
 
 def frame(sheet, r, c):
-    return sheet.crop((c * 32, r * 32, c * 32 + 32, r * 32 + 32))
+    n = sheet.width // 8   # 32 (Tiny/Small/Medium) or 64 (Large) cells
+    return sheet.crop((c * n, r * n, c * n + n, r * n + n))
 
 
 def preview(outdir, outs):
@@ -37,15 +38,18 @@ def preview(outdir, outs):
     # scale line-up: Cinderkin + the three, idle down / left frame on the floor, 1 tile grid
     room = ROOT / "assets/backgrounds/woodland_room.png"
     ts = Image.open(ROOT / "assets/tilesets/woodland_tiles.png").convert("RGBA")
-    line = Image.new("RGBA", (176, 80))
-    for ty in range(5):
-        for tx in range(11):
+    line = Image.new("RGBA", (192, 144))
+    for ty in range(9):
+        for tx in range(12):
             i = (0, 1, 0, 0, 2)[(tx * 3 + ty * 2) % 5]
             line.alpha_composite(ts.crop((i * 16, 0, i * 16 + 16, 16)), (tx * 16, ty * 16))
     allsh = [cind] + [sheets[n] for n in NAMES]
-    for k, sh in enumerate(allsh):
-        line.alpha_composite(frame(sh, 0, 0), (4 + k * 42, 4))
-        line.alpha_composite(frame(sh, 1, 4), (4 + k * 42, 42))
+    x = 4
+    for sh in allsh:   # bottom-aligned so the size classes compare at true scale
+        n = sh.width // 8
+        line.alpha_composite(frame(sh, 0, 0), (x, 68 - n))
+        line.alpha_composite(frame(sh, 1, 4), (x, 136 - n))
+        x += n + 4
     ln = up(line); ln.save(out / "slice3_creatures_lineup.png")
     # portraits side by side with Cinderkin
     pr = Image.new("RGBA", (4 * 68, 64), BG)

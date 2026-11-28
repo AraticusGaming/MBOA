@@ -8,7 +8,7 @@ Already in the species data: `resources/monsters/species/blue_jay.tres`. It is l
 | Family | Bird |
 | Biome | Woodland (from the species data) |
 | Favorite food | Tomato (from the species data, a placeholder) |
-| Art | `assets/sprites/blue_jay.png` (32x32 sheet, Cinderkin layout), `assets/portraits/blue_jay_portrait.png` |
+| Art | `assets/sprites/blue_jay.png` (Medium size class: ~24 px bird in 32x32 cells, Cinderkin layout), `assets/portraits/blue_jay_portrait.png` |
 
 ## Look (ART)
 A round, small songbird with a blue back, wings and tail barred in black with white tips, and a pointed crest. It has a white face and belly and a black necklace. On the ground it hops and flutters its wings in the walk frames. It has no flight row yet.

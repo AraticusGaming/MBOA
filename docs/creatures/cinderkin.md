@@ -16,6 +16,8 @@ Sources: GDD ("Monster ideas so far", "Breeding modifiers"), Founders Document (
 - Waxweed: a thick moss growing on trees and forest floors. Harmless when wet; once dried it makes an extremely flammable oil. Must be transported wet.
 
 ## Look (from the concept image)
+Design basis (user, 2026-11-27): a **hedgehog x sugar glider** mix. Hedgehog: rounded body with short grey-brown quills on the crown and back. Sugar glider: big amber eyes, big pointed ears glowing orange inside, small orange-lit gliding membranes between the limbs. Plus its flame crest and flame tail.
+
 Grey-brown fur with a cream chest and muzzle, huge round amber eyes, large pointed ears with orange inner glow, gliding membranes (wings) lit orange at the edges, a big flame-like tail, small flame crest on the forehead. Cozy and cute, not menacing.
 
 ## Proposed test data (placeholders unless marked from lore)
@@ -30,7 +32,7 @@ Grey-brown fur with a cream chest and muzzle, huge round amber eyes, large point
 | Rank | D to S; rare old blue-flame variant could be a very high rank | idea from lore |
 | Stats | HP/STR/DEF/INT/SPD ranges are placeholders | open |
 | Taming | Food (Waxweed) as the first test method | proposal |
-| Overworld size | small, 16x16 with idle 2-4 frames | proposal |
+| Overworld size | Tiny size class: ~12x10 px head + body in 32x32 cells (ears, crest and tail extend), 4 idle + 4 walk frames | user ruling (size classes), ART |
 
 ## Rulings (user, 2026-11-01)
 - Wet Waxweed is farmable, but the patch must be placed **near trees**.
