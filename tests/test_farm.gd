@@ -452,7 +452,33 @@ func _test_starter_crops() -> void:
 		check(c.get_active_sheet() != null, "%s: starter sheet loads" % id)
 		var base: int = row[1] * CropData.STARTER_SHEET_COLUMNS
 		check_eq(c.get_active_frames(), PackedInt32Array([base, base + 1, base + 2, base + 3]), "%s: frames are its row" % id)
+		check(c.sprite_sheet != null and c.sprite_sheet.resource_path == CropData.STARTER_SHEET_PATH,
+			"%s: sprite_sheet is the starter atlas (loaded with the resource)" % id)
 		covered |= c.seasons
+	var sheet := (load("res://resources/crops/carrot.tres") as CropData).get_active_sheet()
+	check(sheet is CompressedTexture2D, "starter sheet is a CompressedTexture2D")
+	check_eq(sheet.get_size(), Vector2(64, 80), "crops_starter.png is 64x80 (5 rows x 4 16x16 frames)")
+	var img := sheet.get_image()
+	check(img != null and img.get_size() == Vector2i(64, 80), "starter sheet image is readable")
+	var sheet_rect := Rect2(Vector2.ZERO, sheet.get_size())
+	for row in starter:
+		var c := load("res://resources/crops/%s.tres" % row[0]) as CropData
+		for stage in CropData.STAGE_COUNT:
+			var days := 0 if stage == 0 else (c.get_days_to_mature() if stage == 3 else 0)
+			if stage == 1:
+				days = c.stage_days[0]
+			elif stage == 2:
+				days = c.stage_days[0] + c.stage_days[1]
+			var region := c.get_frame_region(c.get_frame_for_growth(days))
+			check(sheet_rect.encloses(region) and region.size == Vector2(c.frame_size),
+				"%s stage %s region %s is a 16x16 inside the sheet" % [c.id, stage, region])
+			if img:
+				var opaque := 0
+				for y in range(int(region.position.y), int(region.end.y)):
+					for x in range(int(region.position.x), int(region.end.x)):
+						if img.get_pixel(x, y).a > 0.01:
+							opaque += 1
+				check(opaque > 0, "%s stage %s frame has visible pixels (%s opaque)" % [c.id, stage, opaque])
 	check_eq(covered & 0b0111, 0b0111, "starter crops cover spring, summer and fall")
 	var berry := load("res://resources/crops/strawberry.tres") as CropData
 	check(berry.can_regrow() and berry.regrow_days > 0, "strawberry regrows (placeholder days)")
