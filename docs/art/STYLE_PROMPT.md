@@ -63,6 +63,29 @@ Subject: a single <prop>, 3/4 top-down view, sitting on nothing, <colours>.
 ```
 Pixelize: `--height <multiple of 16 minus 1> --cell 16x16|32x32 --outline wrap`.
 
+**Terrain / ground texture (seamless 16x16 tiles)** - no base prompt (no magenta, no outline):
+```
+Seamless tileable ground texture for a cozy 16-bit pixel art farming game in the style of
+Stardew Valley / Sun Haven. Straight top-down view, flat even lighting from the top-left, no
+perspective, no vignette, no shadows from objects, no borders, no text. Clean hard square
+pixels, no anti-aliasing, no blur, warm limited palette. The whole square is filled edge to
+edge with an even pattern. Left half: <material A, evenly distributed small details, no large
+features>. Right half: <material B>. A straight vertical boundary between the two halves.
+```
+16:9, two materials per generation. Then
+`python3 tools/art/texture_tiles.py SWATCH OUTDIR --grass x0,y0,x1,y1 --dirt x0,y0,x1,y1`:
+downscale to the native grid (`--native 3.33` source px per game px), quantise to a ground ramp
+(`forest_grass`, `forest_dirt`), make a periodic BASE tile (stochastic offset blend, no averaging),
+make variants that share the BASE's outer ring (any mix tiles seamlessly), and build the 16-tile
+path autotile (mask N=1,E=2,S=4,W=8, arms cross borders at px 2-13, 1px dark dirt rim on the
+shaded side, sparse grass overhang). Place variants base-dominant (~70% base) in maps.
+Ground ramps must exclude `moss` and `green_dark`-heavy tones: moss turns lime grass olive and
+dark specks make the 16px repeat visible.
+
+**Props (multi-prop sheet)**: base prompt + "A 2x2 grid of four separate <biome> props, each
+centered in its own quadrant with lots of empty magenta space between them, none touching: ...".
+Split the sheet into quadrants, then pixelize each (`--ramp forest_props --outline wrap`).
+
 **Tree (48x80 cell)**: `--height 78 --cell 48x80`, template "Subject: a single <species> tree,
 <stage>, <season>, full canopy and trunk base visible".
 

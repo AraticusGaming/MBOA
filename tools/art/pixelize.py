@@ -48,6 +48,16 @@ RAMPS = {
     "cinderkin": ["outline", "fur_grey_dark", "fur_grey", "fur_grey_light", "fur_cream_shade",
                   "cream", "white_warm", "pink", "ember_deep", "ember_vein", "ember_orange",
                   "ember_amber", "ember_glow"],
+    # forest biome (tiles + props); trees use "pine"
+    "forest_grass": ["green_forest", "green", "green_grass", "green_light", "brown", "brown_mid"],
+    "forest_dirt": ["soil_dark", "soil_wet", "brown_dark", "brown", "brown_mid", "brown_light",
+                    "tan", "sand", "loam", "loam_dark"],
+    "forest_props": ["outline", "green_dark", "green_forest", "green", "green_grass",
+                     "green_light", "green_pale", "moss", "canopy_deep", "brown_dark", "brown",
+                     "brown_mid", "brown_light", "tan", "sand", "stone_dark", "stone",
+                     "stone_light", "stone_pale", "pink", "white_warm", "yellow", "red"],
+    "pine": ["outline", "canopy_deep", "pine", "pine_light", "green_forest", "green_dark",
+             "green", "brown_dark", "brown", "brown_mid", "red_dark", "rust"],
 }
 
 
