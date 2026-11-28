@@ -99,3 +99,93 @@ Macro corners, slope patterns and prefabs are **TileMap patterns**, stamped afte
   Use round blobs or the prefabs. In a random-map sweep the checker still flags some of these.
 * Pond prefabs are only 3 shapes. More can be added in `PREFABS` (polar lobes).
 * Winter tall grass is a flat tan patch: readable, but simple.
+
+## The farm (80x48, Ledan's plan in docs/FARM_REBUILD.md)
+`tools/art/farm_layout.py` holds the layout as data (zones, buildings, roads, pond and
+tall-grass stamps, the start field, the plan's six farm trees); `tools/art/build_farm_map.py`
+autotiles it with the rules above and **bakes** `assets/maps/farm_ground.json` (per layer
+`[x, y, col, row]`, pond water collision rects, the six fixed trees, and a `layout` block with
+the same zone / building / road numbers for Cody's `FarmLayout` / `FarmZone` resources).
+`scripts/world/baked_biome_map.gd` (`BakedBiomeMap`, node `Farm/Terrain`) paints it at z -3, draws
+tree shadows as multiply masks at z -2, y-sorts trees with the player, gives trunks and pond
+water colliders, and swaps all textures with the Clock's season. `python3 tools/art/farm_layout.py`
+prints the ASCII.
+
+```
+x 0                    40                    80
+y 0  ZONE A North Field  | ZONE D Prize Land        (locked: clear / tournament)
+y 24 START YARD (open)   | ZONE B East Meadow       (locked: buy)
+y 48
+```
+
+Scene (`scenes/farm/farm.tscn`), all in tiles unless px:
+
+| What | Where | Node |
+|------|-------|------|
+| House (8x6, door south, sleep at the door) | (3, 25, 8, 6), door (6-7, 30) | `House` (`FarmFootprint` placeholder, bottom-centre (112, 496) px, walls) + `Bed` at the door (112, 500) px as the sleep mat |
+| Barn 5x5 | (15, 25), door (17, 29) | `Barn` (MonsterPen BARN, area 80x80) |
+| Nursery 5x4 | (21, 25), door (23, 28) | `Nursery` (area 80x64) |
+| Woodland pen | fence (34, 32, 6, 7), gate (36-37, 38) | `Habitat` (MonsterPen STARTING_HABITAT) |
+| Pasture | fence (35, 41, 5, 6), gate (35, 43-44) | `Pasture` |
+| Start field 12x8 | (20, 34), fence (19, 33, 14, 10), gaps west (19, 37-38) + north (25-26, 33) | `FarmGrid` at (320, 544) px |
+| Shipping bin 2x2 | (17, 41) | `ShippingBin` (`FarmFootprint` placeholder) |
+| South exit | road (15-16, 47) off the map; Assessment portal beside it | `AssessmentDoor` (216, 740) px |
+| Zone gates | A: (12-13, 24), (32-33, 24); B: (40, 39-40); D: (40, 15-16), (60-61, 24) | `Decor.fence_gaps`; `Zones/*` |
+| Zones | Start (0,24,40,24), North Field (0,0,40,24), East Meadow (40,24,40,24), Prize Land (40,0,40,24) | `Zones/*` (`FarmZoneMarker`: id, rect, unlock kind, locked look, gates, tillable / pasture rects, overgrowth) |
+| Camera | limits (0,0)-(1280,768), follows the player, off while the farm is hidden | `Camera` (`FarmCamera`) |
+| Player bounds | Rect2(8, 16, 1264, 744) px | `Player.world_bounds` |
+
+* Ground: meadow over the rotation-safe pebble dirt; a soft forest ring with the blend set on every
+  edge (thin on the yard's west / south so the house and exit fit); 2-wide roads link the house,
+  barn, nursery, field, bin, exit, both pens and every zone gate (loop through Zone A, roads into B
+  and D); two pond stamps (`pond_long` in the yard, `pond_bean` in Prize Land); tall grass as the
+  `tall_patch` stamps + 2-row rects (patches never touch, so no concave bumps). Locked zones carry
+  clusters of tall grass on their future fields. `grassland_map.check`: 0 square corners on every
+  surface; 0 staircases on pond and near 0 on tall grass.
+* Fences (Decor, old farm_tiles fence art until Wave 1): start field, pens, and the zone boundaries
+  (row 24, column 40) with gaps at the gates. They don't block yet (Cody).
+* Deviations from the plan's ASCII: roads 2 wide (user rule); north gates at x 12-13 and 32-33 (the
+  plan's x 6-9 is right above the house); start field / pasture one or two rows lower so the
+  2-wide yard road and the east gate road fit.
+* Not done here (Cody): unlock logic, gate collision / debris obstacles, fence collision, sleeping at
+  the house door (the Bed node sits there today), selling at the bin, removing `ShopCounter`
+  (left at (216, 664) px because test_boot expects it), grown-tree chopping for the six fixed
+  trees, FarmGrid as an overlay with zone tillable rects, save migration v2.
+
+### Random scenery (new farms)
+Fixed: dirt, roads, meadow grass, ponds, buildings, fences, the plot. Random per farm: oak / maple /
+birch / pine (`woodland_trees_{season}`) plus bushes, shrubs, boulders, stones, stumps, logs, ferns,
+mushrooms, tufts and wildflowers. `scripts/world/farm_scatter.gd` (`FarmScatter.generate(spec, seed)`,
+pure data, no nodes) makes the layout; `BakedBiomeMap.regenerate(seed)` paints it.
+
+* Look: a few dense groves (each with a dominant species, birch pulled toward the pond) plus single
+  trees; density follows distance to the forest ring / map edge (border thick, meadow sparse);
+  Poisson-disk-style spacing (trunks 15 px apart at the border, 38 px in the meadow, 44 px for
+  singles); every farm gets all four species; forest props only on forest grass, meadow props
+  (flower clumps of one family, stones, boulder, shrubs) only on meadow.
+* Locked zones (`FarmZoneMarker.overgrowth`: A 0.5, B 0.3, D 0.6) get that density floor, so they
+  look overgrown; from 0.45 up forest props (bushes, logs, stumps, ferns) grow on their meadow too.
+  Counts scale with the map area (the 80x48 farm gets ~4x the one-screen farm's scenery).
+* Exclusions are read from the sibling nodes of the farm scene (`BakedBiomeMap.scatter_spec()`), so a bigger
+  farm needs no change: buildings + pens + nursery (`area`, `gate`), bed / counter / door interaction
+  shapes (+14 px), `FarmFootprint` placeholders (house, bin), zone gates (+16 px) and future
+  tillable / pasture rects (`Zones/*`), the json's fixed trees, `FarmGrid` plot, `Decor` fence
+  rects / gaps / path rects, road + plot cells,
+  pond + shore, tall grass, the player spawn, and `extra_keep_clear` (export) for new buildings.
+  Crowns may not cover any building, door or the plot either.
+* Reachability: after placing, a 4 px flood fill (trunks and solid props inflated by the player's feet box) from the
+  spawn must reach every goal (gates, doors, bed, counter, fence gaps); blockers next to the
+  reachable area are removed until it does. (The map's open middle is mostly excluded already, so
+  it rarely has to remove anything.)
+* Save: `to_dict()` = `{version, seed, size, trees, props}`; `SaveManager` stores it as `farm_scatter` (no
+  SAVE_VERSION bump), `from_dict()` restores the exact layout (a layout saved for another map size
+  is ignored). `scatter_seed = 0` (export) means "pick a random seed" on a new farm.
+* Tests: `tests/test_scatter.gd`. Previews: `farm_v7_full.png`, `farm_v7_seed_b.png`, `farm_v7_seasons.png`.
+
+## Trees on maps: oak, maple, birch, pine
+`assets/sprites/woodland_trees_{season}.png` (192x80): one 48x80 cell per species, in the order
+oak, maple, birch, pine. Each is the approved GROWN frame of `tree_{species}.png` (commit `56afd80`;
+row = season), grounded with `grounding.py` (contact shadow + meadow tufts). `woodland_sprites.json`
+has the rects, the canopy shadow per kind (`forest_shadows.png`: round for oak/maple/birch, pine
+for pine) and the trunk collider sizes. Anchor: bottom-center = trunk base.
+Used by the farm and by `BiomeLayout.tree_art = "woodland"` (the Woodland Assessment room).

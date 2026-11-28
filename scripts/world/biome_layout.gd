@@ -11,6 +11,10 @@ extends Resource
 ## Tree bases (room px, bottom-center of the trunk) and kinds
 ## ({"kind": "tree_round" | "tree_pine", "pos": Vector2}).
 @export var trees: Array[Dictionary] = []
+## Tree sheet family for `trees` ("" = the biome's own `{art}_trees_{season}.png`).
+## "woodland" = the oak / maple / birch / pine set (assets/sprites/woodland_trees_{season}.png,
+## woodland_sprites.json; kinds tree_oak, tree_maple, tree_birch, tree_pine).
+@export var tree_art: String = ""
 ## Prop kinds to scatter (forest_sprites.json keys) and how many of each.
 @export var scatter: Dictionary = {}
 ## Areas props never land in (spawn, exit, paths the player needs).

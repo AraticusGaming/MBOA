@@ -1,0 +1,54 @@
+{
+ "woodland_trees_{season}.png": {
+  "tree_oak": [
+   0,
+   0,
+   48,
+   80
+  ],
+  "tree_maple": [
+   48,
+   0,
+   48,
+   80
+  ],
+  "tree_birch": [
+   96,
+   0,
+   48,
+   80
+  ],
+  "tree_pine": [
+   144,
+   0,
+   48,
+   80
+  ]
+ },
+ "shadow_use": {
+  "tree_oak": "shadow_tree_round",
+  "tree_maple": "shadow_tree_round",
+  "tree_birch": "shadow_tree_round",
+  "tree_pine": "shadow_tree_pine"
+ },
+ "trunk": {
+  "tree_oak": [
+   14,
+   6
+  ],
+  "tree_maple": [
+   12,
+   6
+  ],
+  "tree_birch": [
+   8,
+   5
+  ],
+  "tree_pine": [
+   10,
+   5
+  ]
+ },
+ "source": "tree_{oak,maple,birch,pine}.png GROWN frame (col 3, row = season), commit 56afd80, grounded with tools/art/grounding.py (build_farm_map.py)",
+ "anchor": "bottom-center of the cell (24, 80) = trunk base"
+}

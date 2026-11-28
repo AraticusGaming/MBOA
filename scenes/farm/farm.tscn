@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=31 format=3]
 
 [ext_resource type="Script" path="res://scripts/farm/farm_grid.gd" id="1_grid"]
 [ext_resource type="Resource" path="res://resources/crops/placeholder_crop.tres" id="2_crop"]
@@ -7,7 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/world/bed.tscn" id="5_bed"]
 [ext_resource type="TileSet" path="res://resources/farm_tileset.tres" id="6_tiles"]
 [ext_resource type="Resource" path="res://resources/farm_tile_mapping.tres" id="7_map"]
-[ext_resource type="Script" path="res://scripts/farm/ground_layer.gd" id="8_ground"]
+[ext_resource type="Script" path="res://scripts/world/baked_biome_map.gd" id="8_terrain"]
+[ext_resource type="Resource" path="res://resources/farm_tile_mapping_grassland.tres" id="29_soilmap"]
 [ext_resource type="Resource" path="res://resources/trees/placeholder_tree.tres" id="9_tree"]
 [ext_resource type="Script" path="res://scripts/farm/tree_data.gd" id="10_treedata"]
 
@@ -30,28 +31,32 @@
 [ext_resource type="PackedScene" path="res://scenes/world/shop_counter.tscn" id="19_counter"]
 [ext_resource type="PackedScene" path="res://scenes/world/monster_pen.tscn" id="24_pen"]
 [ext_resource type="PackedScene" path="res://scenes/world/nursery.tscn" id="25_nursery"]
+[ext_resource type="Script" path="res://scripts/world/farm_footprint.gd" id="30_footprint"]
+[ext_resource type="Script" path="res://scripts/world/farm_zone_marker.gd" id="31_zone"]
+[ext_resource type="Script" path="res://scripts/world/farm_camera.gd" id="32_camera"]
 
 [node name="Farm" type="Node2D"]
+y_sort_enabled = true
 
-[node name="Ground" type="TileMapLayer" parent="."]
-tile_set = ExtResource("6_tiles")
-script = ExtResource("8_ground")
+[node name="Terrain" type="Node2D" parent="."]
+script = ExtResource("8_terrain")
+map_path = "res://assets/maps/farm_ground.json"
 
 [node name="Decor" type="TileMapLayer" parent="."]
 tile_set = ExtResource("6_tiles")
 script = ExtResource("23_decor")
 tile_mapping = ExtResource("7_map")
-fence_rects = Array[Rect2i]([Rect2i(13, 8, 14, 10), Rect2i(28, 9, 11, 5), Rect2i(28, 15, 11, 6)])
-fence_gaps = Array[Vector2i]([Vector2i(13, 12), Vector2i(30, 9), Vector2i(28, 17)])
-path_rects = Array[Rect2i]([Rect2i(6, 8, 1, 8), Rect2i(7, 12, 7, 1), Rect2i(19, 7, 15, 1), Rect2i(19, 8, 2, 1), Rect2i(27, 8, 1, 10)])
-path_cells = Array[Vector2i]([Vector2i(30, 8), Vector2i(19, 6)])
+fence_rects = Array[Rect2i]([Rect2i(19, 33, 14, 10), Rect2i(34, 32, 6, 7), Rect2i(35, 41, 5, 6), Rect2i(1, 24, 39, 1), Rect2i(40, 2, 1, 43), Rect2i(41, 24, 36, 1)])
+fence_gaps = Array[Vector2i]([Vector2i(19, 37), Vector2i(19, 38), Vector2i(25, 33), Vector2i(26, 33), Vector2i(36, 38), Vector2i(37, 38), Vector2i(35, 43), Vector2i(35, 44), Vector2i(12, 24), Vector2i(13, 24), Vector2i(32, 24), Vector2i(33, 24), Vector2i(40, 15), Vector2i(40, 16), Vector2i(40, 39), Vector2i(40, 40), Vector2i(60, 24), Vector2i(61, 24)])
+draw_paths = false
+path_rects = Array[Rect2i]([Rect2i(6, 31, 28, 2), Rect2i(6, 30, 2, 1), Rect2i(17, 29, 2, 2), Rect2i(23, 29, 2, 2), Rect2i(15, 33, 2, 15), Rect2i(17, 43, 18, 2), Rect2i(33, 39, 2, 6)])
 
 [node name="FarmGrid" type="Node2D" parent="."]
-position = Vector2(224, 144)
+position = Vector2(320, 544)
 script = ExtResource("1_grid")
 crops = Array[ExtResource("4_cropdata")]([ExtResource("2_crop"), ExtResource("21_waxweed"), ExtResource("16_carrot"), ExtResource("26_strawberry"), ExtResource("27_potato"), ExtResource("28_cabbage"), ExtResource("15_turnip"), ExtResource("17_tomato"), ExtResource("18_pumpkin")])
 tileset = ExtResource("6_tiles")
-tile_mapping = ExtResource("7_map")
+tile_mapping = ExtResource("29_soilmap")
 trees = Array[ExtResource("10_treedata")]([ExtResource("9_tree")])
 starting_trees = {
 Vector2i(9, 1): "grown",
@@ -73,36 +78,110 @@ Vector2i(10, 0): "grass",
 Vector2i(8, 3): "weed"
 }
 
+[node name="House" type="Node2D" parent="."]
+position = Vector2(112, 496)
+script = ExtResource("30_footprint")
+id = &"house"
+label = "House"
+area = Rect2(-64, -96, 128, 96)
+gate = Vector2(0, -8)
+gate_size = Vector2(32, 16)
+wall_bottom = 16.0
+
+[node name="ShippingBin" type="Node2D" parent="."]
+position = Vector2(288, 688)
+script = ExtResource("30_footprint")
+id = &"shipping_bin"
+label = "Bin"
+area = Rect2(-16, -32, 32, 32)
+gate = Vector2(0, 8)
+gate_size = Vector2(28, 12)
+wall_top = 10.0
+color_wall = Color(0.55, 0.38, 0.22, 1)
+color_roof = Color(0.42, 0.28, 0.16, 1)
+
 [node name="Bed" parent="." instance=ExtResource("5_bed")]
-position = Vector2(96, 112)
+position = Vector2(112, 500)
 
 [node name="ShopCounter" parent="." instance=ExtResource("19_counter")]
-position = Vector2(540, 88)
+position = Vector2(216, 664)
 
 [node name="AssessmentDoor" parent="." instance=ExtResource("22_door")]
-position = Vector2(96, 270)
+position = Vector2(216, 740)
 
 [node name="Habitat" parent="." instance=ExtResource("24_pen")]
-position = Vector2(448, 144)
+position = Vector2(544, 512)
 kind = 1
-area = Rect2(16, 16, 144, 48)
-gate = Vector2(40, 4)
+area = Rect2(16, 16, 64, 80)
+gate = Vector2(48, 104)
+gate_size = Vector2(32, 24)
 
 [node name="Pasture" parent="." instance=ExtResource("24_pen")]
-position = Vector2(448, 240)
-area = Rect2(16, 16, 144, 64)
-gate = Vector2(4, 40)
-gate_size = Vector2(28, 24)
+position = Vector2(560, 656)
+area = Rect2(16, 16, 48, 64)
+gate = Vector2(8, 48)
+gate_size = Vector2(24, 32)
 
 [node name="Barn" parent="." instance=ExtResource("24_pen")]
-position = Vector2(280, 24)
+position = Vector2(240, 400)
 kind = 2
-area = Rect2(0, 0, 64, 72)
-gate = Vector2(32, 84)
+area = Rect2(0, 0, 80, 80)
+gate = Vector2(40, 86)
 
 [node name="Nursery" parent="." instance=ExtResource("25_nursery")]
-position = Vector2(392, 24)
+position = Vector2(336, 400)
+area = Rect2(0, 0, 80, 64)
+gate = Vector2(40, 72)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Start" type="Node2D" parent="Zones"]
+script = ExtResource("31_zone")
+zone_id = &"start"
+display_name = "Start Yard"
+zone_rect = Rect2i(0, 24, 40, 24)
+tillable_rects = Array[Rect2i]([Rect2i(20, 34, 12, 8)])
+
+[node name="NorthField" type="Node2D" parent="Zones"]
+script = ExtResource("31_zone")
+zone_id = &"north_field"
+display_name = "North Field"
+zone_rect = Rect2i(0, 0, 40, 24)
+unlock_kind = "clear"
+locked_look = "overgrowth"
+gates = Array[Rect2i]([Rect2i(12, 24, 2, 1), Rect2i(32, 24, 2, 1)])
+tillable_rects = Array[Rect2i]([Rect2i(15, 16, 12, 6), Rect2i(17, 4, 14, 6), Rect2i(4, 5, 8, 7)])
+overgrowth = 0.5
+
+[node name="EastMeadow" type="Node2D" parent="Zones"]
+script = ExtResource("31_zone")
+zone_id = &"east_meadow"
+display_name = "East Meadow"
+zone_rect = Rect2i(40, 24, 40, 24)
+unlock_kind = "buy"
+locked_look = "fence"
+gates = Array[Rect2i]([Rect2i(40, 39, 1, 2)])
+tillable_rects = Array[Rect2i]([Rect2i(45, 28, 12, 7)])
+pasture_rects = Array[Rect2i]([Rect2i(61, 28, 13, 8)])
+overgrowth = 0.3
+
+[node name="PrizeLand" type="Node2D" parent="Zones"]
+script = ExtResource("31_zone")
+zone_id = &"prize_land"
+display_name = "Prize Land"
+zone_rect = Rect2i(40, 0, 40, 24)
+unlock_kind = "tournament"
+locked_look = "gate"
+gates = Array[Rect2i]([Rect2i(40, 15, 1, 2), Rect2i(60, 24, 2, 1)])
+tillable_rects = Array[Rect2i]([Rect2i(44, 4, 11, 7)])
+pasture_rects = Array[Rect2i]([Rect2i(66, 3, 9, 8)])
+overgrowth = 0.6
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
-position = Vector2(320, 128)
+position = Vector2(112, 524)
 farm_grid_path = NodePath("../FarmGrid")
+world_bounds = Rect2(8, 16, 1264, 744)
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(112, 524)
+script = ExtResource("32_camera")

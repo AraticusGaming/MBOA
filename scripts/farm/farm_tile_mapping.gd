@@ -29,13 +29,16 @@ const W := 8
 @export var empty_variants: Array[Vector2i] = [Vector2i(1, 2), Vector2i(2, 2)]
 ## Chance (0..1) an empty cell uses a variant instead of plain dirt.
 @export_range(0.0, 1.0, 0.01) var empty_variant_chance: float = 0.3
+## false = untilled plots draw nothing, so the map's own ground (the grassland
+## dirt field painted by BakedBiomeMap) shows through; tilled soil still draws.
+@export var draw_empty: bool = true
 @export var fence_base: int = 24
 @export var path_base: int = 40
 
 
 func get_atlas_coords(plot: FarmPlot, cell: Vector2i = Vector2i(-1, -1)) -> Vector2i:
 	if plot == null or plot.state == FarmPlot.State.EMPTY:
-		return empty_coords(cell)
+		return empty_coords(cell) if draw_empty else Vector2i(-1, -1)
 	return watered_tile if plot.watered else tilled_tile
 
 
