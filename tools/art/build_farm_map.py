@@ -13,7 +13,7 @@
    paints it in Godot and swaps season textures.
 
 Run: python3 tools/art/build_farm_map.py [--preview DIR]
-Edit FARM rows / PREFABS / WATER to change the farm (trees + props are random at runtime, see farm_scatter.gd); re-run, commit the json.
+Edit tools/art/farm_layout.py to change the farm (trees + props are random at runtime, see farm_scatter.gd); re-run, commit the json.
 """
 import json
 import sys
@@ -68,42 +68,13 @@ def woodland_sheets():
     return meta
 
 
-# ------------------------------------------------------------------ farm layout (40 x 23)
-# F forest  . meadow  = dirt (roads + crop field)  T tall grass  ~ pond
-# Gameplay positions this keeps (farm.tscn): crop field 12x8 at cells (14,9); crop fence
-# (13,8,14,10) gaps (13,12),(19..20,8); barn (280,24) door (19,6); nursery (392,24);
-# bed (96,112); assessment door (96,270); habitat fence (28,9,11,5); pasture (28,15,11,6).
-FARM = [
-    # 0         1         2         3
-    # 0123456789012345678901234567890123456789
-    "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",  # 0
-    "FFFF........FFFF.....................FFF",  # 1
-    "FFF.........FFFF......................FF",  # 2
-    "FF.....................................F",  # 3
-    "F......................................F",  # 4
-    "F......................................F",  # 5
-    "FF.................================....F",  # 6
-    "FF.................==..................F",  # 7
-    "F....==............==..................F",  # 8
-    "F....==.......==============...........F",  # 9
-    "FF...==.......==============...........F",  # 10
-    "FF...==.......==============...........F",  # 11
-    "F....=======================...........F",  # 12
-    "F....=======================...........F",  # 13
-    "F....==.......==============...........F",  # 14
-    "F....==.......==============...........F",  # 15
-    "F.............==============...........F",  # 16
-    "FF........................==...........F",  # 17
-    "FF.....................................F",  # 18
-    "FFF....................................F",  # 19
-    "FFFF..................................FF",  # 20
-    "FFFFF.......FFFFFF............FFFFFFFFFF",  # 21
-    "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",  # 22
-]
-PREFABS = [("pond_bean", 7, 16), ("tall_patch_l", 6, 2), ("tall_patch_s", 33, 2),
-           ("tall_patch_s", 16, 18)]
-# water collision (px rects inside the pond prefab, inset from the shore)
-WATER = [[7 * 16 + 14, 16 * 16 + 10, 5 * 16 - 26, 4 * 16 - 22]]
+# ------------------------------------------------------------------ farm layout (80 x 48)
+# The layout lives in farm_layout.py (Ledan's plan, docs/FARM_REBUILD.md): zones, buildings,
+# roads, ponds, tall grass, the start field. Ground glyphs: F forest . meadow = dirt T tall ~ pond.
+import farm_layout as fl  # noqa: E402
+FARM = fl.build()
+PREFABS = list(fl.POND_STAMPS) + list(fl.TALL_STAMPS)
+WATER = fl.water_rects()
 # Trees and props are NOT baked: scripts/world/farm_scatter.gd generates them from a seed
 # when a new farm is created (the json keeps empty "trees"/"props" lists for hand-placed
 # fixed scenery). The python preview below therefore shows the ground only.
@@ -318,8 +289,9 @@ def write_farm():
         "rows": FARM,
         "prefabs": [list(p) for p in PREFABS],
         "water": WATER,
-        "trees": [],
+        "trees": [{"kind": k, "pos": [x, y]} for k, x, y in fl.FIXED_TREES],
         "props": [],
+        "layout": fl.layout_json(),
     }
     (ROOT / "assets/maps/farm_ground.json").write_text(json.dumps(out, separators=(",", ":")))
     return out

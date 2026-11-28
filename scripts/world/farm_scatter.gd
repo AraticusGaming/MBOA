@@ -27,6 +27,11 @@ extends RefCounted
 ##   goals: Array[Vector2]   points that must stay reachable from `spawn`
 ##   spawn: Vector2, bounds: Rect2 (walkable area)
 ##   trunk: Dictionary kind -> Vector2 (collision box), prop_solid: Dictionary kind -> Vector2
+##   boost: Array of [Rect2, float]  density floor inside a rect (locked zones look overgrown;
+##          a floor >= WILD also lets forest props - bushes, logs, stumps - grow on meadow there)
+##
+## Counts (groves, attempts, props) scale with the map area relative to 640x368, so the
+## 80x48 farm gets ~4x the scenery of the old one-screen farm at the same density.
 ##
 ## Result: {"seed", "trees": [[kind, x, y]], "props": [[sheet, kind, x, y]], "removed": n}
 ## (x, y = foot pixel; sheet "g" = grassland props, "f" = forest props).
@@ -38,6 +43,9 @@ const SPECIES := ["tree_pine", "tree_oak", "tree_maple", "tree_birch"]
 const CROWN := Rect2(-22, -80, 44, 56)
 ## Player feet box (10x6): half extents used to inflate blockers for reachability.
 const PLAYER_HALF := Vector2(5, 3)
+## Density floor from which a boosted rect counts as wild land (forest props allowed on meadow).
+const WILD := 0.45
+const BASE_AREA := 640.0 * 368.0
 
 const PARAMS := {
 	"falloff_px": 120.0, "dens_floor": 0.05,
@@ -77,6 +85,8 @@ var protect: Array = []
 var trunk: Dictionary
 var prop_solid: Dictionary
 var groves: Array = []
+var boost: Array = []
+var scale_n: float = 1.0
 var pond_centers: Array = []
 var trees: Array = []   # [kind, Vector2]
 var props: Array = []   # [sheet, kind, Vector2]
@@ -102,6 +112,8 @@ func _run(spec_in: Dictionary, seed_value: int, params: Dictionary) -> Dictionar
 	prop_solid = DEFAULT_PROP_SOLID.duplicate()
 	prop_solid.merge(spec.get("prop_solid", {}), true)
 	protect = spec.get("protect", [])
+	boost = spec.get("boost", [])
+	scale_n = maxf(1.0, size.x * size.y / BASE_AREA)
 	_build_blocks()
 	_build_density()
 	for c in spec.get("pond", {}):
@@ -203,7 +215,18 @@ func density(pos: Vector2) -> float:
 	var cx := clampi(floori(pos.x / TILE), 0, cw - 1)
 	var cy := clampi(floori(pos.y / TILE), 0, ch - 1)
 	var d: float = dist_px[cy * cw + cx]
-	return clampf(1.0 - d / float(p.falloff_px), float(p.dens_floor), 1.0)
+	var v := clampf(1.0 - d / float(p.falloff_px), float(p.dens_floor), 1.0)
+	for b in boost:
+		if (b[0] as Rect2).has_point(pos):
+			v = maxf(v, float(b[1]))
+	return v
+
+
+func _wild(pos: Vector2) -> bool:
+	for b in boost:
+		if float(b[1]) >= WILD and (b[0] as Rect2).has_point(pos):
+			return true
+	return false
 
 
 func _in_forest(pos: Vector2) -> bool:
@@ -232,7 +255,8 @@ func _make_groves() -> void:
 		order[i] = order[j]
 		order[j] = tmp
 	var tries := 0
-	while groves.size() < int(p.groves) and tries < 900:
+	var want := roundi(float(p.groves) * scale_n)
+	while groves.size() < want and tries < 900 * int(ceil(scale_n)):
 		tries += 1
 		var pos := _random_point(12.0)
 		if rng.randf() > 0.2 + 0.8 * density(pos):
@@ -302,14 +326,14 @@ func _place_trees() -> void:
 			var off := Vector2(rng.randfn(0.0, float(g.radius) * 0.55), rng.randfn(0.0, float(g.radius) * 0.45))
 			if _try_tree(g.pos + off, 0.0):
 				placed += 1
-	for i in int(p.border_attempts):
+	for i in roundi(float(p.border_attempts) * scale_n):
 		var pos := _random_point()
 		var d := density(pos)
 		if rng.randf() > pow(d, float(p.border_pow)) * 0.9:
 			continue
 		_try_tree(pos, 0.0)
 	# Scattered singles: mostly in the open meadow, wider spacing.
-	for i in int(p.single_attempts):
+	for i in roundi(float(p.single_attempts) * scale_n):
 		var pos := _random_point(16.0)
 		var d := density(pos)
 		if rng.randf() > 0.05 + 0.9 * d * d:
@@ -360,11 +384,18 @@ func _prop_ok(pos: Vector2, min_d: float) -> bool:
 	return true
 
 
+## Forest props on forest grass or wild (overgrown) land; meadow props on meadow.
+func _sheet_ok(pos: Vector2, forest: bool) -> bool:
+	if forest:
+		return _in_forest(pos) or _wild(pos)
+	return not _in_forest(pos)
+
+
 func _place_props() -> void:
 	for entry in MEADOW_PROPS:
-		_scatter_kind("g", entry[0], int(entry[1]), false)
+		_scatter_kind("g", entry[0], roundi(float(entry[1]) * scale_n), false)
 	for entry in FOREST_PROPS:
-		_scatter_kind("f", entry[0], int(entry[1]), true)
+		_scatter_kind("f", entry[0], roundi(float(entry[1]) * scale_n), true)
 
 
 func _scatter_kind(sheet: String, kind: String, count: int, forest: bool) -> void:
@@ -374,10 +405,10 @@ func _scatter_kind(sheet: String, kind: String, count: int, forest: bool) -> voi
 		tries += 1
 		var pos := _random_point(8.0)
 		pos = Vector2(roundf(pos.x), roundf(pos.y))
-		if _in_forest(pos) != forest:
+		if not _sheet_ok(pos, forest):
 			continue
 		# Open meadow props favour the middle; forest props favour deep forest.
-		if not forest and rng.randf() > 0.35 + 0.65 * (1.0 - density(pos)):
+		if not forest and not _wild(pos) and rng.randf() > 0.35 + 0.65 * (1.0 - density(pos)):
 			continue
 		if not _prop_ok(pos, float(p.prop_dist)):
 			continue
@@ -388,7 +419,7 @@ func _scatter_kind(sheet: String, kind: String, count: int, forest: bool) -> voi
 				for a in 6:
 					var o := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(10.0, 18.0)
 					var q := Vector2(roundf(pos.x + o.x), roundf(pos.y + o.y))
-					if _in_forest(q) == forest and _prop_ok(q, 9.0):
+					if _sheet_ok(q, forest) and _prop_ok(q, 9.0):
 						props.append([sheet, kind, q])
 						break
 

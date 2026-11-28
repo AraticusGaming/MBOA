@@ -276,19 +276,53 @@ func scatter_spec() -> Dictionary:
 	var protect: Array = []
 	var solid: Array = []
 	var goals: Array = []
+	var boost: Array = []
 	for w in data.get("water", []):
 		solid.append(Rect2(w[0], w[1], w[2], w[3]))
+	# Hand-placed trees in the json (the plan's farm trees): keep their spot, block the trunk.
+	for t in data.get("trees", []):
+		var foot := Vector2(t.pos[0], t.pos[1])
+		keep.append(Rect2(foot - Vector2(12, 10), Vector2(24, 12)))
+		solid.append(Rect2(foot - Vector2(7, 6), Vector2(14, 6)))
 	var par := get_parent()
 	if par:
 		for n in par.get_children():
-			if n != self and n is Node2D:
+			if n == self or not n is Node2D:
+				continue
+			if n.get_child_count() > 0 and n.get_child(0) is FarmZoneMarker:
+				for z in n.get_children():
+					if z is FarmZoneMarker:
+						_collect_zone(z as FarmZoneMarker, keep, goals, boost)
+			elif n is FarmZoneMarker:
+				_collect_zone(n as FarmZoneMarker, keep, goals, boost)
+			else:
 				_collect_node(n as Node2D, spec, keep, protect, solid, goals, roads)
 	for r in extra_keep_clear:
 		keep.append(r)
 		protect.append(r)
 	spec.merge({"forest": forest, "pond": pond, "tall": tall, "roads": roads, "keep": keep,
-		"protect": protect, "solid": solid, "goals": goals})
+		"protect": protect, "solid": solid, "goals": goals, "boost": boost})
 	return spec
+
+
+## A zone marker: gates (both sides reachable), future fields / pastures kept clear,
+## overgrowth = scenery density floor while the zone is wild.
+func _collect_zone(z: FarmZoneMarker, keep: Array, goals: Array, boost: Array) -> void:
+	var zr := z.get_rect_px()
+	if z.overgrowth > 0.0:
+		boost.append([zr, z.overgrowth])
+	for g in z.gates:
+		var gr := FarmZoneMarker.tiles_to_px(g)
+		keep.append(gr.grow(16))
+		goals.append(gr.get_center())
+	for t in z.tillable_rects:
+		var tr := FarmZoneMarker.tiles_to_px(t)
+		keep.append(tr)
+		goals.append(tr.get_center())
+	for t in z.pasture_rects:
+		var pr := FarmZoneMarker.tiles_to_px(t)
+		keep.append(pr)
+		goals.append(pr.get_center())
 
 
 func _collect_node(n: Node2D, spec: Dictionary, keep: Array, protect: Array, solid: Array,
@@ -327,7 +361,11 @@ func _collect_node(n: Node2D, spec: Dictionary, keep: Array, protect: Array, sol
 		protect.append(area)
 		keep.append(Rect2(gate_c - gs * 0.5, gs).grow(8))
 		goals.append(gate_c)
-		if n is Nursery or (n is MonsterPen and (n as MonsterPen).kind == MonsterPen.Kind.BARN):
+		if n.has_method(&"get_wall_rect"):
+			var wr: Rect2 = n.call(&"get_wall_rect")
+			if wr.has_area():
+				solid.append(Rect2(n.position + wr.position, wr.size))
+		elif n is Nursery or (n is MonsterPen and (n as MonsterPen).kind == MonsterPen.Kind.BARN):
 			var wall_top := 14.0 if n is Nursery else 16.0
 			solid.append(Rect2(area.position + Vector2(0, wall_top), Vector2(a.size.x, a.size.y - wall_top)))
 		return

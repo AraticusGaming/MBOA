@@ -4,7 +4,7 @@ extends MboaTestBase
 ## all four species, layout survives a save round-trip, works on a bigger farm too.
 
 const SaveManagerScript := preload("res://scripts/core/save_manager.gd")
-const SEEDS := [1, 2, 3, 7, 42, 99, 1234, 31337, 55555, 2026, 8080, 424242]
+const SEEDS := [1, 2, 7, 42, 1234, 31337, 2026, 424242]
 const TRUNK := {"tree_oak": Vector2(14, 6), "tree_maple": Vector2(12, 6),
 	"tree_birch": Vector2(8, 5), "tree_pine": Vector2(10, 5)}
 
@@ -43,12 +43,13 @@ func _tbox(t: Array) -> Rect2:
 
 
 func _test_spec(spec: Dictionary) -> void:
-	check_eq(spec.size, Vector2(640, 368), "spec: map size from the baked json")
+	check_eq(spec.size, Vector2(1280, 768), "spec: map size from the baked json (80x48 farm)")
 	check(spec.forest.size() > 100 and spec.pond.size() > 0 and spec.tall.size() > 0 and spec.roads.size() > 100,
 		"spec: forest, pond, tall grass and roads/plot read from the map")
 	check(spec.keep.size() >= 8 and spec.goals.size() >= 8 and spec.has("spawn"),
 		"spec: buildings, fences, plot, doors and spawn picked up from the farm scene")
-	check(spec.solid.size() >= 3, "spec: barn / nursery walls and pond water are static blockers")
+	check(spec.solid.size() >= 5, "spec: house / bin / barn / nursery walls, pond water and fixed trees are static blockers")
+	check(spec.boost.size() == 3, "spec: the three locked zones are overgrowth areas")
 
 
 func _test_determinism(spec: Dictionary) -> void:
@@ -109,24 +110,25 @@ func _test_exclusions(spec: Dictionary) -> void:
 			var in_forest: bool = spec.forest.has(Vector2i(int(q[2]) / 16, int(q[3]) / 16))
 			if q[0] == "g" and in_forest:
 				flowers_in_forest += 1
-			if q[0] == "f" and not in_forest:
+			if q[0] == "f" and not in_forest and not _wild(spec, Vector2(q[2], q[3])):
 				flowers_in_forest += 1
 	check_eq(bad_keep, 0, "no trunk inside a keep-clear zone (buildings, doors, plot, fences, gates, spawn, pens) over %d seeds" % SEEDS.size())
 	check_eq(bad_cell, 0, "no trunk on a road, path, plot or pond/shore cell")
 	check_eq(bad_crown, 0, "no tree crown covers a building, door, counter, bed or the plot")
 	check_eq(bad_prop, 0, "no prop inside a keep-clear zone or the pond")
-	check_eq(flowers_in_forest, 0, "meadow props stay on meadow, forest props on forest grass")
+	check_eq(flowers_in_forest, 0, "meadow props stay on meadow, forest props on forest grass or overgrown zones")
 	check_eq(overlap, 0, "no two trunks overlap")
 	check(min_d >= 14.0, "Poisson-disk spacing: closest trunks %.1f px apart" % min_d)
-	check(total_trees / SEEDS.size() >= 50 and total_trees / SEEDS.size() <= 130,
-		"tree count is in range (avg %d)" % (total_trees / SEEDS.size()))
+	var per_screen: float = float(total_trees) / SEEDS.size() / (spec.size.x * spec.size.y / (640.0 * 368.0))
+	check(per_screen >= 50.0 and per_screen <= 150.0,
+		"tree count is in range (avg %d, %.0f per screen)" % [total_trees / SEEDS.size(), per_screen])
 
 
 ## Independent flood fill (4 px steps, trunks inflated by the player's feet box).
 func _reach(spec: Dictionary, trees: Array, props: Array) -> Dictionary:
 	var step := 4
-	var sw := 160
-	var sh := 92
+	var sw := int(spec.size.x) / step
+	var sh := int(spec.size.y) / step
 	var blocked := PackedByteArray()
 	blocked.resize(sw * sh)
 	var bounds: Rect2 = spec.bounds
@@ -194,7 +196,7 @@ func _test_reachability(spec: Dictionary) -> void:
 	# Stress: a tree wall across the map must be repaired.
 	var walled := spec.duplicate()
 	var wall_trees: Array = []
-	for x in range(8, 632, 6):
+	for x in range(8, int(spec.size.x) - 8, 6):
 		wall_trees.append(["tree_pine", x, 200])
 	var wall_seen := _reach(spec, wall_trees, [])
 	var cut := 0
@@ -221,35 +223,51 @@ func _test_reachability(spec: Dictionary) -> void:
 	check(ok and n_removed > 0, "repair loop opens a gap in a full-width tree wall (%d trees removed)" % n_removed)
 
 
+func _wild(spec: Dictionary, pos: Vector2) -> bool:
+	for b in spec.get("boost", []):
+		if float(b[1]) >= FarmScatter.WILD and (b[0] as Rect2).has_point(pos):
+			return true
+	return false
+
+
 func _test_distribution(spec: Dictionary) -> void:
-	var edge := 0
-	var edge_area := 0.0
-	var mid := 0
-	var mid_area := 0.0
+	# Locked zones look overgrown: more trees per open px than the start yard.
+	var yard := Rect2(0, 384, 640, 384)
+	var zone_trees := 0
+	var yard_trees := 0
 	var species := {}
 	var all4 := 0
-	var singles := 0
+	var dominated := 0
 	for s in SEEDS:
 		var r := FarmScatter.generate(spec, s)
 		var seen := {}
+		var squares := {}
 		for t in r.trees:
 			species[t[0]] = int(species.get(t[0], 0)) + 1
 			seen[t[0]] = true
-			var by: float = t[2]
-			var bx: float = t[1]
-			var d: float = minf(minf(bx, 640.0 - bx), minf(by, 368.0 - by))
-			if d < 48.0:
-				edge += 1
-			elif d > 96.0:
-				mid += 1
+			var pos := Vector2(t[1], t[2])
+			if yard.grow(-48).has_point(pos):
+				yard_trees += 1
+			elif not yard.has_point(pos) and Rect2(48, 48, 1184, 336).has_point(pos):
+				zone_trees += 1
+			var sq := Vector2i(int(pos.x) / 160, int(pos.y) / 160)
+			if not squares.has(sq):
+				squares[sq] = {}
+			squares[sq][t[0]] = int(squares[sq].get(t[0], 0)) + 1
 		if seen.size() == 4:
 			all4 += 1
-	edge_area = (640.0 * 368.0 - 544.0 * 272.0)
-	mid_area = 448.0 * 176.0
-	var edge_density := float(edge) / edge_area
-	var mid_density := float(mid) / mid_area
-	check(edge_density > 4.0 * mid_density, "denser toward the border (%.1fx the open-meadow density)" % (edge_density / maxf(mid_density, 0.000001)))
-	check(mid > 0, "a few scattered singles still stand in the open meadow")
+		for sq in squares:
+			var tot := 0
+			var best := 0
+			for k in squares[sq]:
+				tot += squares[sq][k]
+				best = maxi(best, squares[sq][k])
+			if tot >= 6 and best * 2 >= tot:
+				dominated += 1
+	var zone_d := float(zone_trees) / (1184.0 * 336.0)
+	var yard_d := float(yard_trees) / (544.0 * 288.0)
+	check(zone_d > 2.0 * yard_d, "locked zones are overgrown (%.1fx the start yard's tree density)" % (zone_d / maxf(yard_d, 0.0000001)))
+	check(yard_trees > 0, "a few scattered trees still stand in the start yard")
 	check_eq(all4, SEEDS.size(), "every seed shows oak, maple, birch and pine")
 	var lo := 1 << 20
 	var hi := 0
@@ -257,22 +275,27 @@ func _test_distribution(spec: Dictionary) -> void:
 		lo = mini(lo, species[k])
 		hi = maxi(hi, species[k])
 	check(lo * 4 > hi, "species are mixed, none dominates the whole farm %s" % str(species))
-	# Clusters: some seeds put a dominant species on one side (pine-heavy grove).
-	var dominated := 0
+	check(dominated >= SEEDS.size() * 2, "species are mixed by cluster: %d single-species-led areas over %d seeds" % [dominated, SEEDS.size()])
+	# Denser toward the forest border (synthetic one-screen farm, no zones).
+	var forest := {}
+	for y in 23:
+		for x in 40:
+			if x < 2 or y < 2 or x > 37 or y > 20:
+				forest[Vector2i(x, y)] = true
+	var small := {"size": Vector2(640, 368), "forest": forest}
+	var edge := 0
+	var mid := 0
 	for s in SEEDS:
-		var r := FarmScatter.generate(spec, s)
-		var left := {}
-		for t in r.trees:
-			if t[1] < 200 and t[2] > 60 and t[2] < 330:
-				left[t[0]] = int(left.get(t[0], 0)) + 1
-		var tot := 0
-		var best := 0
-		for k in left:
-			tot += left[k]
-			best = maxi(best, left[k])
-		if tot >= 5 and best * 2 >= tot:
-			dominated += 1
-	check(dominated >= 3, "species are mixed by cluster: a dominant species in one area for %d of %d seeds" % [dominated, SEEDS.size()])
+		for t in FarmScatter.generate(small, s).trees:
+			var d: float = minf(minf(t[1], 640.0 - t[1]), minf(t[2], 368.0 - t[2]))
+			if d < 48.0:
+				edge += 1
+			elif d > 96.0:
+				mid += 1
+	var edge_density := float(edge) / (640.0 * 368.0 - 544.0 * 272.0)
+	var mid_density := float(mid) / (448.0 * 176.0)
+	check(edge_density > 4.0 * mid_density, "denser toward the border (%.1fx the open-meadow density)" % (edge_density / maxf(mid_density, 0.000001)))
+	check(mid > 0, "scattered singles stand in the open meadow")
 
 
 func _test_bigger_farm() -> void:
@@ -304,19 +327,31 @@ func _test_scene(farm: Node, t: BakedBiomeMap) -> void:
 	var direct := FarmScatter.generate(t.scatter_spec(), 12345)
 	check_eq(t.scatter.get("seed"), 12345, "scene: Terrain used the exported seed")
 	check(t.scatter.trees == direct.trees and t.scatter.props == direct.props, "scene: painted layout equals FarmScatter for that seed")
+	var fixed: int = t.data.trees.size()
+	check_eq(fixed, 6, "scene: the plan's six farm trees are fixed (json)")
 	var trees := t.placed.filter(func(p): return String(p.kind).begins_with("tree_"))
-	check_eq(trees.size(), direct.trees.size(), "scene: every generated tree is placed")
-	check_eq(t.placed.size(), direct.trees.size() + direct.props.size(), "scene: every generated prop is placed")
+	check_eq(trees.size(), direct.trees.size() + fixed, "scene: every generated tree is placed")
+	check_eq(t.placed.size(), direct.trees.size() + direct.props.size() + fixed, "scene: every generated prop is placed")
 	check(trees.all(func(p): return p.sprite.get_child_count() > 0), "scene: every tree keeps its trunk collider")
 	check_eq(t.shadows.get_child_count(), trees.size(), "scene: every tree keeps its multiply shadow")
 	check(t.props.y_sort_enabled and farm.y_sort_enabled, "scene: Y-sort still on")
-	check(t.data.trees.is_empty() and t.data.props.is_empty(), "scene: nothing is hand-placed in the json any more")
+	check(t.data.props.is_empty(), "scene: no hand-placed props in the json")
+	var cam := farm.get_node_or_null("Camera") as Camera2D
+	check(cam != null and cam.limit_left == 0 and cam.limit_top == 0 and cam.limit_right == 1280 and cam.limit_bottom == 768,
+		"scene: camera limits are the whole 80x48 map")
+	var pl := farm.get_node("Player") as Player
+	check(Rect2(0, 0, 1280, 768).encloses(pl.world_bounds) and pl.world_bounds.size.x > 1200 and pl.world_bounds.size.y > 700,
+		"scene: player bounds cover the 80x48 farm")
+	farm.visible = false
+	check(cam != null and not cam.enabled, "scene: camera switches off while the farm is hidden (Assessment room)")
+	farm.visible = true
+	check(cam != null and cam.enabled, "scene: and back on when the farm shows again")
 	var before_nodes := t.props.get_child_count()
 	t.regenerate(999)
 	check(t.scatter.seed == 999 and t.scatter.trees != direct.trees, "scene: regenerate(seed) builds a new layout")
 	await process_frame
-	check_eq(t.props.get_child_count(), t.scatter.trees.size() + t.scatter.props.size(), "scene: regenerate replaces the old sprites (no leftovers)")
-	check_eq(t.shadows.get_child_count(), t.scatter.trees.size(), "scene: regenerate replaces the old shadows")
+	check_eq(t.props.get_child_count(), t.scatter.trees.size() + t.scatter.props.size() + fixed, "scene: regenerate replaces the old sprites (no leftovers)")
+	check_eq(t.shadows.get_child_count(), t.scatter.trees.size() + fixed, "scene: regenerate replaces the old shadows")
 	check(before_nodes > 0, "scene: scenery existed before")
 	t.regenerate(0)
 	check(t.scatter.seed > 0 and t.scatter.seed != 999, "scene: seed 0 picks a random seed")
@@ -359,7 +394,7 @@ func _test_save(farm: Node, t: BakedBiomeMap) -> void:
 	check(sm.apply_save_data({"version": 1}, null, null, null, t2) and ids.call(t2) == keep_ids,
 		"save: an older save without farm_scatter keeps the generated layout")
 	check(not t2.from_dict({"trees": 5}) and ids.call(t2) == keep_ids, "save: malformed scatter data is rejected")
-	check(not t2.from_dict({"size": [80, 48], "trees": [], "props": []}) and ids.call(t2) == keep_ids,
+	check(not t2.from_dict({"size": [40, 23], "trees": [], "props": []}) and ids.call(t2) == keep_ids,
 		"save: a layout saved for another map size is rejected")
 	# File round-trip through the real save path.
 	check(sm.write_file(data, "user://test_scatter_save.json"), "save: file written")

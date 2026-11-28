@@ -167,6 +167,7 @@ func _test_farm_terrain() -> void:
 		return
 	check(farm.y_sort_enabled and t.y_sort_enabled, "farm y-sorts the player with trees")
 	var size: Array = t.data.size
+	check(int(size[0]) == 80 and int(size[1]) == 48, "farm map is 80x48 tiles (docs/FARM_REBUILD.md)")
 	check_eq(t.layers["ground"].get_used_cells().size(), int(size[0]) * int(size[1]), "dirt period under every cell")
 	check(t.layers["meadow"].get_used_cells().size() > 300, "meadow painted")
 	check(t.layers["blend"].get_used_cells().size() > 0 and t.layers["forest"].get_used_cells().size() > 0,
