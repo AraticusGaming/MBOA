@@ -28,7 +28,8 @@ const SAME_FAMILY := -2
 
 
 ## True if this recipe applies to the pair (Pedigree first) and modifier.
-func matches(pedigree: SpeciesData, partner: SpeciesData, with_modifier: StringName) -> bool:
+## `pedigree` / `partner` are SpeciesData (untyped: see BreedingProfile).
+func matches(pedigree: Resource, partner: Resource, with_modifier: StringName) -> bool:
 	if pedigree == null or partner == null or with_modifier != modifier:
 		return false
 	if pedigree_species != &"" and pedigree.id != pedigree_species:

@@ -170,3 +170,29 @@ always-favorite foods and 45 favorite-crop seeds. Everything below is **not GDD,
 | Pen/barn art | placeholder: barn drawn as shapes, other species as colored boxes; Cinderkin uses the ART sheet | `MonsterPen` |
 | Care window | pauses the clock; feed the picked food, move, water, party | `scenes/ui/care_ui.tscn` |
 | Wander | 14 px/s, 1-3.5 s pauses | `MonsterPen.wander_speed` |
+
+## Slice 4: breeding and the Nursery
+The rules come from the GDD (pairing, Pedigree, family grid, modifiers, stat bonus, parentage). Everything below is
+**not GDD, placeholder**. All of it is data: shared defaults in `resources/monsters/breeding_config.tres`, per-species
+overrides in a `BreedingProfile` on the species (`SpeciesData.breeding`, none set yet).
+
+| Item | Value | Where |
+|------|-------|-------|
+| Egg or pregnancy (GDD: per species, OPEN) | every species lays eggs (slice simplification) | `breeding_config.tres` `default_reproduction`; per species `BreedingProfile.reproduction` |
+| Hatch time (GDD: OPEN; slice: fixed) | 3 days | `default_incubation_days`; per species `incubation_days` |
+| Pregnancy length (GDD: OPEN) | 3 days | `default_gestation_days` |
+| Babies per breeding | 1 | `default_offspring_count`; per species `offspring_count` |
+| Baby's starting bond (GDD: "start out bonded") | 25% (barn-ready) | `offspring_start_bond`; per species `offspring_start_bond` |
+| Baby's gender odds (GDD: random) | 50% | `MonsterConfig.female_chance`; per species `female_chance` |
+| Nursery size | 2 eggs/pregnancies at once | `nursery_slots` |
+| Where a newborn goes | barn if bonded enough and a stall is free, else pasture; with no room it waits in the Nursery | `PlayerState.get_newborn_home()` |
+| Empty family grid cell (GDD: cells empty until filled) | gives the Pedigree's base species | `empty_cell_uses_pedigree` |
+| Modifier with no matching recipe | can't breed ("nothing happens") | `Breeding.resolve_species()` |
+| Modifier recipes apply to any second parent (GDD describes same-family pairs) | Critter Pedigree + Fire = Cinderkin, Aquatic Pedigree + Earth = Rockback | `resources/monsters/recipes/*.tres` (`partner_family`, `SAME_FAMILY` available) |
+| Modifier items (GDD: list OPEN) | none; modifiers only usable in code/tests | `modifier_items` |
+| Base species of Cinderkin / Rockback (GDD: chipmunk + Fire, frog + Earth) | new placeholder species Chipmunk and Frog (colored boxes, not wild-catchable) | `resources/monsters/species/chipmunk.tres`, `frog.tres`; `base_species_id` |
+| Baby base stats | an exact copy of the Pedigree's (GDD: quality from care is OPEN) | `Breeding.create_offspring()` |
+| Recipe knowledge (GDD: found / Tavern / villagers) | every recipe works from the start | `BreedingRecipe.starts_known` (not enforced) |
+| Climate and recovery timers (GDD) | not modelled; every day counts | `Incubation.climate_ok` |
+| Nursery building and window | placeholder drawing, top of the farm next to the barn | `scenes/world/nursery.tscn`, `scripts/ui/nursery_ui.gd` |
+

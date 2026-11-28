@@ -81,6 +81,19 @@ Slice 3 = pasture, habitat, barn, bonding (`docs/ROADMAP.md`):
 - [x] ART integrated: 56-tile atlas, dirt variants, fence/path autotiles, bed, tool icons,
       tree stages, Cinderkin sheet and portrait, HUD/hotbar frames
 
+Slice 4 = Nursery and the first baby (`docs/ROADMAP.md`):
+- [x] One breeding system for every species (`Breeding`): shared rules and defaults in
+      `resources/monsters/breeding_config.tres`, per-species overrides in a `BreedingProfile`
+      (`SpeciesData.breeding`: egg or pregnancy, days, babies per breeding, gender odds, bond)
+- [x] Pairing: opposite genders, both starred, no parent x child (siblings OK), Nursery slots
+- [x] Species: recipes (most specific wins) > same family (Pedigree's base species) > family
+      grid cell > empty-cell fallback; GDD modifier recipes Critter + Fire = Cinderkin and
+      Aquatic + Earth = Rockback (`resources/monsters/recipes/`); modifiers don't pass on
+- [x] Stats: Pedigree base stats + per-stat bonus from the second parent's letters (battle only)
+- [x] Nursery building on the farm and `NurseryUI`; eggs/pregnancies tick at day end and hatch
+      into the barn (or pasture); babies wait if there's no room; all saved
+- [ ] Family grid content (49 cells, user), egg/baby/nursery art (ART), climate and recovery
+
 User rulings in `docs/DECISIONS.md` override the GDD. All numbers that neither fixes (phase
 boundaries, crop and tree stage days, stamina costs, slowdowns, penalties...) are
 **placeholders**. Tune them in the `.tres` files in `resources/` or the exported vars in the
@@ -95,7 +108,7 @@ scenes, not in code. GDD-fixed values (four crop stages, tree hits 3 / 6 + 4, ba
 | Select Pulaski / Sickle / Pickaxe / Watering can | 1 / 2 / 3 / 4 (or the HUD buttons) |
 | Select item slot 1-5 (seeds, food...) | 5 / 6 / 7 / 8 / 9 |
 | Act on an adjacent cell / set a trap nearby (mouse / touch) | Left click / tap |
-| Close the shop or care window | Esc |
+| Close the shop, care or Nursery window | Esc |
 | Debug: clock speed x1 / x10 / x60 | F1 / F2 / F3 |
 | Debug: sleep now | F4 |
 | Debug: save / load (`user://save_slot_0.json`) | F5 / F9 |
@@ -131,6 +144,11 @@ scenes, not in code. GDD-fixed values (four crop stages, tree hits 3 / 6 + 4, ba
   `day_ended`) and `give_angie_gift`; numbers in `CareConfig` (`care_config.tres`) and `PenData`
   (`resources/buildings/`). On the farm, `MonsterPen` nodes (`Farm/Habitat`, `Pasture`, `Barn`)
   show residents and open `CareUI` (`scenes/ui/care_ui.tscn`).
+- Breeding (Slice 4): `Breeding` (static, scene-free: `get_pair_block`, `resolve_species`,
+  `create_offspring`, `breed`), `BreedingConfig`, `BreedingProfile`, `BreedingRecipe`,
+  `FamilyGrid`, `Incubation` (an egg or pregnancy). `PlayerState` adds the farm side
+  (`get_breed_block`, `preview_breeding`, `breed`, `tick_nursery` on `day_ended`); the farm's
+  `Nursery` opens `NurseryUI` (`scenes/ui/nursery_ui.tscn`).
 - Items and shop: `ItemData`/`ItemCatalog` (`resources/items/`), `Inventory`, `Shop` + `ShopData`
   (`resources/shop/`), `ShopCounter` on the farm opens `ShopUI`; prices in `economy_config.tres`.
 - UI: `scenes/ui/hud.tscn`; night tint is `DayNightTint` (CanvasModulate) in the main scene.

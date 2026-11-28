@@ -259,6 +259,16 @@ func _update_detail() -> void:
 		status += "\nBarn at %d%%" % int(mc.barn_bond)
 	var lines := [m.get_display_name(), "%s, rank %s" % [m.get_gender_name(), m.get_rank()], stats.strip_edges(),
 		status, "Favorite: %s" % fav]
+	# GDD stat inheritance: the second parent's bonus (battle stats only).
+	var bonus := ""
+	for i in Monster.STAT_KEYS.size():
+		var b: int = m.get_bonus(Monster.STAT_KEYS[i])
+		if b > 0:
+			bonus += "%s +%d  " % [Monster.STAT_LABELS[i], b]
+	if bonus != "":
+		lines.append("Bred bonus: " + bonus.strip_edges())
+	if not m.is_wild_caught():
+		lines.append("Bred on the farm")
 	if home == &"barn":
 		lines.append("Food %s  Water %s" % ["yes" if m.fed_today else "no", "yes" if m.watered_today else "no"])
 		if player_state.party.has(m):

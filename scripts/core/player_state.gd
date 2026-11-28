@@ -29,6 +29,9 @@ const ENERGY_CONFIG_PATH := "res://resources/energy_config.tres"
 const ECONOMY_CONFIG_PATH := "res://resources/economy_config.tres"
 const CARE_CONFIG_PATH := "res://resources/monsters/care_config.tres"
 const BREEDING_CONFIG_PATH := "res://resources/monsters/breeding_config.tres"
+const BREEDING_PATH := "res://scripts/creatures/breeding.gd"
+const INCUBATION_PATH := "res://scripts/creatures/incubation.gd"
+const SPECIES_CATALOG_PATH := "res://resources/monsters/species_catalog.tres"
 const ITEM_CATALOG_PATH := "res://resources/items/item_catalog.tres"
 const HOME_PASTURE := &"pasture"
 const HOME_BARN := &"barn"
@@ -37,8 +40,11 @@ var pass_out_config: PassOutConfig
 var energy_config: EnergyConfig
 var economy_config: EconomyConfig
 var care_config: CareConfig
-## Shared breeding rules (Breeding, BreedingConfig); injectable for tests.
-var breeding_config: BreedingConfig
+## Shared breeding rules (a BreedingConfig); injectable for tests. Untyped,
+## and the breeding scripts are loaded by path (BREEDING_PATH etc.): naming
+## Breeding / BreedingConfig / Incubation in this autoload trips the engine's
+## "resources still in use at exit" quirk (see _items()).
+var breeding_config: Resource
 ## Eggs and pregnancies at the Nursery (Incubation instances).
 var incubations: Array = []
 ## Rolls babies; seed it in tests.
@@ -79,7 +85,7 @@ func _init() -> void:
 	energy_config = GameClock._load_or_default(ENERGY_CONFIG_PATH, EnergyConfig) as EnergyConfig
 	economy_config = GameClock._load_or_default(ECONOMY_CONFIG_PATH, EconomyConfig) as EconomyConfig
 	care_config = GameClock._load_or_default(CARE_CONFIG_PATH, CareConfig) as CareConfig
-	breeding_config = GameClock._load_or_default(BREEDING_CONFIG_PATH, BreedingConfig) as BreedingConfig
+	breeding_config = load(BREEDING_CONFIG_PATH)
 	breeding_rng.randomize()
 	pasture_data = GameClock._load_or_default(CareConfig.PASTURE_PATH, PenData) as PenData
 	barn_data = GameClock._load_or_default(CareConfig.BARN_PATH, PenData) as PenData
@@ -632,10 +638,10 @@ func get_breed_block(pedigree: RefCounted, partner: RefCounted, modifier: String
 	if get_free_nursery_slots() <= 0:
 		return "The Nursery is full"
 	if modifier != &"":
-		var item_id := breeding_config.get_modifier_item(modifier)
+		var item_id: StringName = breeding_config.get_modifier_item(modifier)
 		if item_id != &"" and inventory.count(item_id) <= 0:
 			return "Needs the modifier item"
-	return Breeding.get_pair_block(pedigree, partner, modifier, breeding_config)
+	return _breeding().get_pair_block(pedigree, partner, modifier, breeding_config)
 
 
 func can_breed(pedigree: RefCounted, partner: RefCounted, modifier: StringName = &"") -> bool:
@@ -645,14 +651,14 @@ func can_breed(pedigree: RefCounted, partner: RefCounted, modifier: StringName =
 ## What breeding the pair would give, for the Nursery preview:
 ## {species_id, source, recipe_id, reason, kind, days, count} (no randomness).
 func preview_breeding(pedigree: RefCounted, partner: RefCounted, modifier: StringName = &"") -> Dictionary:
-	var out := {"species_id": &"", "source": Breeding.Source.NONE, "recipe_id": &"", "reason": "",
+	var out := {"species_id": &"", "source": 0, "recipe_id": &"", "reason": "",
 		"kind": -1, "days": 0, "count": 0}
 	if pedigree == null or partner == null:
 		return out
-	out.merge(Breeding.resolve_species(pedigree, partner, modifier, breeding_config), true)
-	var sp := SpeciesCatalog.get_default().get_species(out.species_id)
+	out.merge(_breeding().resolve_species(pedigree, partner, modifier, breeding_config), true)
+	var sp = load(SPECIES_CATALOG_PATH).get_species(out.species_id)
 	if sp:
-		var profile := Breeding.get_profile(sp)
+		var profile = _breeding().get_profile(sp)
 		out.kind = profile.get_reproduction(breeding_config)
 		out.days = profile.get_incubation_days(breeding_config)
 		out.count = profile.get_offspring_count(breeding_config)
@@ -667,11 +673,11 @@ func breed(pedigree: RefCounted, partner: RefCounted, modifier: StringName = &""
 	if result.reason != "":
 		return result
 	var day := clock.day if clock else 0
-	var inc := Breeding.breed(pedigree, partner, breeding_rng, modifier, day, breeding_config)
+	var inc = _breeding().breed(pedigree, partner, breeding_rng, modifier, day, breeding_config)
 	if inc == null:
 		result.reason = "Breeding failed"
 		return result
-	var item_id := breeding_config.get_modifier_item(modifier) if modifier != &"" else &""
+	var item_id: StringName = breeding_config.get_modifier_item(modifier) if modifier != &"" else &""
 	if item_id != &"":
 		inventory.remove(item_id, 1)
 	incubations.append(inc)
@@ -781,7 +787,7 @@ func from_dict(data: Dictionary) -> void:
 	incubations.clear()
 	for idata in data.get("incubations", []):
 		if idata is Dictionary:
-			incubations.append(Incubation.from_dict(idata))
+			incubations.append(load(INCUBATION_PATH).from_dict(idata))
 	nursery_changed.emit()
 	care_changed.emit()
 
@@ -800,3 +806,8 @@ func _on_day_ended(_day: int, pass_out: bool) -> void:
 ## ItemData) in this autoload trips the "resources still in use" quirk.
 func _items() -> Resource:
 	return load(ITEM_CATALOG_PATH)
+
+
+## The Breeding script (static functions), loaded by path for the same reason.
+func _breeding() -> Script:
+	return load(BREEDING_PATH)

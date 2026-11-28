@@ -44,9 +44,11 @@ Test creature: the Cinderkin (`docs/creatures/cinderkin.md`). Slice simplificati
 - [x] Pasture (6), the starting habitat (12), barn (20 stalls), Bond bar (25% barn, 100% star), feeding, daily food and water, party of 2 (Cody)
 - [ ] Pasture, habitat, barn art (ART)
 
-## Slice 4: Nursery and the first baby
-- [ ] Nursery, opposite-gender pair with stars, Pedigree and modifier, stat inheritance (S+5, A+4, B+2, C+1, D+0), parentage, egg with fixed hatch time, baby with random gender (Cody)
-- [ ] Small family crossing grid (2 families, a few species, diagonal gives Pedigree species) (Cody, user for content)
+## Slice 4: Nursery and the first baby (Cody items done, branch feature/slice4-breeding)
+- [x] One breeding system for all species, shifted per species by data (`Breeding`, `BreedingConfig`, `BreedingProfile` on `SpeciesData.breeding`) (Cody)
+- [x] Nursery, opposite-gender pair with stars, Pedigree and modifier, stat inheritance (S+5, A+4, B+2, C+1, D+0), parentage, egg with fixed hatch time, baby with random gender (Cody)
+- [x] Recipes (`BreedingRecipe`) and the family grid (`FamilyGrid`, `resources/monsters/family_grid.tres`) as data; GDD modifier recipes Critter + Fire = Cinderkin, Aquatic + Earth = Rockback (Cody)
+- [ ] Small family crossing grid (2 families, a few species, diagonal gives Pedigree species) (user for content; the grid is wired and empty)
 - [ ] Egg, baby, and nursery art (ART)
 
 ## After the slice (order to be revisited)

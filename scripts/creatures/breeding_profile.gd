@@ -9,6 +9,11 @@ extends Resource
 ## pregnant", and "which creatures lay eggs versus become pregnant" plus all
 ## timings are OPEN. So every value set in a species file is a PLACEHOLDER
 ## until the user rules (docs/PLACEHOLDERS.md "Slice 4").
+##
+## `cfg` parameters are a BreedingConfig, typed as Resource on purpose: naming
+## BreedingConfig here makes a script cycle (SpeciesData -> BreedingProfile ->
+## BreedingConfig -> BreedingRecipe -> SpeciesData) that Godot reports as
+## "resources still in use at exit".
 
 enum Reproduction { INHERIT = -1, EGG = 0, PREGNANCY = 1 }
 
@@ -27,18 +32,18 @@ enum Reproduction { INHERIT = -1, EGG = 0, PREGNANCY = 1 }
 @export var can_breed: bool = true
 
 
-func get_reproduction(cfg: BreedingConfig) -> int:
+func get_reproduction(cfg: Resource) -> int:
 	return int(cfg.default_reproduction) if reproduction == Reproduction.INHERIT else int(reproduction)
 
 
-func get_incubation_days(cfg: BreedingConfig) -> int:
+func get_incubation_days(cfg: Resource) -> int:
 	if incubation_days >= 0:
 		return incubation_days
 	return cfg.default_gestation_days if get_reproduction(cfg) == Reproduction.PREGNANCY \
 		else cfg.default_incubation_days
 
 
-func get_offspring_count(cfg: BreedingConfig) -> int:
+func get_offspring_count(cfg: Resource) -> int:
 	return maxi(offspring_count if offspring_count >= 0 else cfg.default_offspring_count, 1)
 
 
@@ -46,5 +51,5 @@ func get_female_chance(fallback: float) -> float:
 	return female_chance if female_chance >= 0.0 else fallback
 
 
-func get_start_bond(cfg: BreedingConfig) -> float:
+func get_start_bond(cfg: Resource) -> float:
 	return offspring_start_bond if offspring_start_bond >= 0.0 else cfg.offspring_start_bond
