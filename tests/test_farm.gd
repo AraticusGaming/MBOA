@@ -33,6 +33,8 @@ func _run_tests() -> void:
 	_test_obstacles()
 	_test_seasonal_crops()
 	_test_tree_adjacent_crop()
+	_test_starter_crops()
+	_test_regrow()
 
 
 func _test_full_cycle(crop: CropData) -> void:
@@ -422,4 +424,84 @@ func _test_tree_adjacent_crop() -> void:
 	check_eq(grid.harvest(diag), &"wet_waxweed", "harvest Wet Waxweed")
 	check_eq(wax.get_harvest_item_id(), &"wet_waxweed", "harvest item is the wet_waxweed item")
 	grid.free()
+	clock.free()
+
+
+## Starter set (user ruling): Waxweed, Carrot, Strawberry, Potato, Cabbage.
+## Each has 4 stages; Waxweed keeps the tree rule; seasons/days are placeholders.
+func _test_starter_crops() -> void:
+	var starter := [
+		[&"wet_waxweed", 0, true],
+		[&"carrot", 1, false],
+		[&"strawberry", 2, false],
+		[&"potato", 3, false],
+		[&"cabbage", 4, false],
+	]
+	var covered := 0
+	for row in starter:
+		var id: StringName = row[0]
+		var c := load("res://resources/crops/%s.tres" % id) as CropData
+		check(c != null and c.id == id, "starter crop %s loads" % id)
+		check_eq(c.stage_days.size(), CropData.STAGE_COUNT - 1, "%s: 3 stage-day entries (4 stages)" % id)
+		check_eq(c.stage_frames.size(), CropData.STAGE_COUNT, "%s: one frame per stage" % id)
+		check_eq(c.sheet_row, row[1], "%s: crops_starter.png row %s" % [id, row[1]])
+		check_eq(c.requires_adjacent_tree, row[2], "%s tree rule" % id)
+		check(c.get_days_to_mature() >= 1, "%s has growth days" % id)
+		# Art sheet has not landed: fall back to crop_basic.png / stage_frames.
+		check(not c.uses_starter_sheet(), "%s: crops_starter.png not present, fallback" % id)
+		check(c.get_active_sheet() != null, "%s: fallback sheet is crop_basic.png" % id)
+		check_eq(c.get_active_frames(), c.stage_frames, "%s: fallback uses stage_frames" % id)
+		covered |= c.seasons
+	check_eq(covered & 0b0111, 0b0111, "starter crops cover spring, summer and fall")
+	var berry := load("res://resources/crops/strawberry.tres") as CropData
+	check(berry.can_regrow() and berry.regrow_days > 0, "strawberry regrows (placeholder days)")
+	for id in [&"wet_waxweed", &"carrot", &"potato", &"cabbage"]:
+		check(not (load("res://resources/crops/%s.tres" % id) as CropData).can_regrow(),
+			"%s does not regrow" % id)
+	# Parked crops still load (files kept) but are not the starter set.
+	for id in [&"pumpkin", &"tomato", &"turnip"]:
+		var parked := load("res://resources/crops/%s.tres" % id) as CropData
+		check(parked != null and parked.id == id and parked.sheet_row < 0,
+			"parked crop %s kept on disk, no starter-sheet row" % id)
+
+
+## Strawberry (placeholder): after harvest the plot stays planted on the growing
+## stage and ripens again in regrow_days watered days. Save round-trips the flag.
+func _test_regrow() -> void:
+	var berry := load("res://resources/crops/strawberry.tres") as CropData
+	var clock := make_clock()
+	var grid := _make_grid(clock)
+	grid.crops = [berry]
+	var cell := Vector2i(1, 1)
+	grid.till(cell)
+	check(grid.plant(cell, berry.id), "plant strawberry")
+	for i in berry.get_days_to_mature():
+		grid.water(cell)
+		grid.advance_day()
+	check(grid.is_mature(cell), "first harvest is ready")
+	check_eq(grid.harvest(cell), berry.id, "harvest strawberry")
+	var plot := grid.get_plot(cell)
+	check(plot.is_planted() and plot.regrow_cycle, "plot stays planted, regrow cycle starts")
+	check_eq(plot.growth_days, 0, "growth resets for the regrow cycle")
+	check_eq(berry.get_stage(plot.growth_days, plot.regrow_cycle), 2, "sprite is the growing stage")
+	check(not grid.is_mature(cell), "not ripe again yet")
+	for i in berry.regrow_days:
+		grid.water(cell)
+		grid.advance_day()
+	check(grid.is_mature(cell), "ripe after regrow_days")
+	check_eq(berry.get_stage(grid.get_plot(cell).growth_days, true), 3, "harvest-ready stage")
+	# Save / load mid-regrow after a second harvest.
+	check_eq(grid.harvest(cell), berry.id, "second harvest")
+	grid.water(cell)
+	grid.advance_day()
+	var data := grid.to_dict()
+	var grid2 := _make_grid(clock)
+	grid2.crops = [berry]
+	grid2.from_dict(data)
+	var p2 := grid2.get_plot(cell)
+	check(p2.is_planted() and p2.regrow_cycle and p2.growth_days == 1,
+		"regrow cycle survives save/load")
+	check_eq(berry.get_stage(p2.growth_days, p2.regrow_cycle), 2, "loaded plant still growing")
+	grid.free()
+	grid2.free()
 	clock.free()

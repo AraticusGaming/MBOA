@@ -7,7 +7,7 @@ extends Resource
 ## Coins on a new game. Placeholder (Stardew starts at 500).
 @export var starting_coins: int = 500
 ## Items on a new game: item id -> count. Placeholder.
-@export var starting_items: Dictionary = {&"turnip_seeds": 10}
+@export var starting_items: Dictionary = {&"carrot_seeds": 10}
 ## Inventory slots. Placeholder.
 @export_range(1, 99) var inventory_slots: int = 24
 ## How many of the first inventory slots appear on the hotbar after the tools

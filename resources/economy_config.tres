@@ -6,7 +6,7 @@
 script = ExtResource("1_econ")
 starting_coins = 500
 starting_items = {
-&"turnip_seeds": 10
+&"carrot_seeds": 10
 }
 inventory_slots = 24
 hotbar_item_slots = 5

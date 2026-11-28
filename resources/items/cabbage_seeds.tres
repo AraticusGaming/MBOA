@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"cabbage_seeds"
+display_name = "Cabbage Seeds"
+kind = 1
+buy_price = 50
+sell_price = 25
+max_stack = 99
+crop_id = &"cabbage"
+edible = false
+color = Color(0.5, 0.75, 0.4, 1)
