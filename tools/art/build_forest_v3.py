@@ -9,8 +9,9 @@ Tileset layout (16px, 12 columns, 22 rows = 192x352):
   rows 0-15  grass-over-dirt blob, 4 edge variants A,B (soft waves) C,D (bigger bulges/dents),
              47 tiles each (Godot "Match Corners and Sides"; register B-D as alternates)
   rows 16-19 shade-over-grass blob (47)
-  row 20     full: grass A,B,C,D | dirt A,B,C | shade A,B
+  row 20     full: grass A,B,C,D | dirt A,B,C (aliases of period 0,0 / 1,0 / 2,0) | shade A,B
   row 21     macro big-radius outer corners, 3 tiles each: NW, NE, SW, SE (hand-placed pattern)
+  rows 22-23 packed-earth Ground atlas: 4x4 period (place dirt at x%4, y%4; do not randomize)
 """
 import json
 import sys
@@ -49,16 +50,15 @@ def remap_arr(a, m):
     return o
 
 
+# packed-earth Ground atlas: 4x4 tiles of one 64x64 seamless field (place at x%4, y%4)
+DIRT_PERIOD = (4, 4)  # (nx, ny) in tiles
+DIRT_SEED = 11
+
+
 def textures():
     grass = gb.grass_tiles(4)
-    rng = np.random.default_rng(5)
-    img = Image.open(SWATCH).convert("RGB")
-    dl = tt.native_lum(img, (530, 12, 1012, 564), 3.0, blur=0.8)
-    DR = (["earth_dark", "earth", "earth_light", "tan"], [0.05, 0.55, 0.30, 0.10])
-    d = lambda ys, xs: tt.rank_tile(dl[ys, xs], *DR)
-    dc = [d(slice(30, 46), slice(20, 36)), d(slice(40, 56), slice(70, 86)), d(slice(100, 116), slice(120, 136))]
-    db = tt.make_periodic(dc[0], rng)
-    dirt = [db] + [tt.ring_from(db, c, rng) for c in dc[1:]]
+    nx, ny = DIRT_PERIOD
+    dirt = tt.split_tiles(tt.packed_earth(nx * T, ny * T, seed=DIRT_SEED))  # [ny][nx]
     shade = [remap_arr(t, SHADE) for t in grass[:2]]
     return grass, dirt, shade
 
@@ -81,10 +81,21 @@ def build_tiles():
         c, r = i % COLS, i // COLS + 16
         tiles[f"shade_{m}"] = (c, r, t, "shade"); index["shade_blob"][m] = [c, r]
     full = [("grass_a", grass[0], "grass"), ("grass_b", grass[1], "grass"), ("grass_c", grass[2], "grass"),
-            ("grass_d", grass[3], "grass"), ("dirt_a", dirt[0], "dirt"), ("dirt_b", dirt[1], "dirt"),
-            ("dirt_c", dirt[2], "dirt"), ("shade_a", shade[0], "shade"), ("shade_b", shade[1], "shade")]
+            ("grass_d", grass[3], "grass"),
+            ("dirt_a", dirt[0][0], "dirt"), ("dirt_b", dirt[0][1], "dirt"), ("dirt_c", dirt[0][2], "dirt"),
+            ("shade_a", shade[0], "shade"), ("shade_b", shade[1], "shade")]
     for k, (n, t, kind) in enumerate(full):
         tiles[n] = (k, 20, t, kind); index["full"][n] = [k, 20]
+    # 4x4 packed-earth atlas on rows 22-23 (12 + 4). Ground must be painted at (x%4, y%4).
+    index["dirt"] = {"period": [len(dirt[0]), len(dirt)], "tiles": []}
+    k = 0
+    for gy, row in enumerate(dirt):
+        index["dirt"]["tiles"].append([])
+        for gx, t in enumerate(row):
+            c, r = k % COLS, 22 + k // COLS
+            tiles[f"dirt_{gx}_{gy}"] = (c, r, t, "dirt")
+            index["dirt"]["tiles"][gy].append([c, r])
+            k += 1
     k = 0
     for corner in ("NW", "NE", "SW", "SE"):
         parts = bt.render_macro(corner, grass[0], ROLES)
@@ -123,7 +134,8 @@ def to_idx(im):
 
 
 def tileset_image(tiles, season):
-    sheet = Image.new("RGBA", (COLS * T, 22 * T), (0, 0, 0, 0))
+    rows = 1 + max(r for _, r, _, _ in tiles.values())
+    sheet = Image.new("RGBA", (COLS * T, rows * T), (0, 0, 0, 0))
     for n, (c, r, t, kind) in tiles.items():
         sheet.paste(to_rgba(season_tile(t, kind, season, c * 97 + r)), (c * T, r * T))
     return sheet

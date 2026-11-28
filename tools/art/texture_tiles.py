@@ -139,6 +139,176 @@ def path_tile(m, grass, dirt, rng):
     return out
 
 
+
+def _smoothstep(t):
+    t = np.clip(t, 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def _value_noise(h, w, cell, rng):
+    """seamless value noise with period (h, w); cell must divide both."""
+    ny, nx = h // cell, w // cell
+    g = rng.random((ny, nx))
+    ys, xs = np.arange(h)[:, None], np.arange(w)[None, :]
+    fy, fx = ys / cell, xs / cell
+    y0, x0 = fy.astype(int) % ny, fx.astype(int) % nx
+    y1, x1 = (y0 + 1) % ny, (x0 + 1) % nx
+    ty, tx = _smoothstep(fy - np.floor(fy)), _smoothstep(fx - np.floor(fx))
+    return (g[y0, x0] * (1 - tx) * (1 - ty) + g[y0, x1] * tx * (1 - ty)
+            + g[y1, x0] * (1 - tx) * ty + g[y1, x1] * tx * ty)
+
+
+def _sample_periodic(field, Y, X):
+    h, w = field.shape
+    y0, x0 = np.floor(Y).astype(int) % h, np.floor(X).astype(int) % w
+    y1, x1 = (y0 + 1) % h, (x0 + 1) % w
+    ty, tx = _smoothstep(Y - np.floor(Y)), _smoothstep(X - np.floor(X))
+    return (field[y0, x0] * (1 - tx) * (1 - ty) + field[y0, x1] * tx * (1 - ty)
+            + field[y1, x0] * (1 - tx) * ty + field[y1, x1] * tx * ty)
+
+
+def _n8(m):
+    s = np.zeros(m.shape, int)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            if a or b:
+                s += np.roll(np.roll(m, a, 0), b, 1)
+    return s
+
+
+def _components(mask):
+    H, W = mask.shape
+    seen = np.zeros_like(mask)
+    comps = []
+    for y in range(H):
+        for x in range(W):
+            if not mask[y, x] or seen[y, x]:
+                continue
+            stack, cells = [(y, x)], []
+            seen[y, x] = True
+            while stack:
+                cy, cx = stack.pop()
+                cells.append((cy, cx))
+                for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    ny, nx = (cy + dy) % H, (cx + dx) % W
+                    if mask[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        stack.append((ny, nx))
+            comps.append(cells)
+    return comps
+
+
+def _keep_blobs(mask, min_size):
+    out = np.zeros_like(mask)
+    for cells in _components(mask):
+        if len(cells) >= min_size:
+            for y, x in cells:
+                out[y, x] = True
+    return out
+
+
+def _fill_small_holes(mask, max_size=20):
+    m = mask.copy()
+    for cells in _components(~mask):
+        if len(cells) <= max_size:
+            for y, x in cells:
+                m[y, x] = True
+    return m
+
+
+def _nibble(mask, rng, p=0.28):
+    """eat/grow 1px on the border so soft patches are not perfect ovals."""
+    border = mask & (_n8(~mask) > 0)
+    empty_b = (~mask) & (_n8(mask) > 0)
+    m = mask.copy()
+    ys, xs = np.where(border)
+    for y, x in zip(ys, xs):
+        if rng.random() < p:
+            m[y, x] = False
+    ys, xs = np.where(empty_b)
+    for y, x in zip(ys, xs):
+        if rng.random() < p * 0.4:
+            m[y, x] = True
+    m = m & (_n8(m) >= 2)
+    return _fill_small_holes(m)
+
+
+# 2-3px packed-earth pebbles (warm; one grey stone used sparingly) and short crooked cracks
+_PEBBLES = (
+    ((0, 0, "earth_dark"), (1, 0, "earth_dark"), (1, -1, "earth_light")),
+    ((0, 0, "earth_dark"), (1, 0, "tan")),
+    ((0, 0, "earth_dark"), (1, 0, "earth_dark"), (2, 0, "earth"), (1, -1, "tan")),
+    ((0, 0, "earth_dark"), (0, -1, "earth_light")),
+    ((0, 0, "earth_dark"), (1, -1, "tan"), (0, 1, "earth")),
+    ((0, 0, "stone_dark"), (1, 0, "stone"), (1, -1, "stone_light")),
+)
+_CRACKS = (
+    ((0, 0), (1, 0), (2, 1), (3, 1), (4, 2)),
+    ((0, 0), (0, 1), (-1, 2), (-1, 3), (0, 4)),
+    ((0, 0), (1, 1), (2, 1), (3, 2), (4, 2)),
+    ((0, 0), (-1, 1), (-2, 1), (-3, 2)),
+    ((0, 0), (1, 0), (1, 1), (2, 2)),
+)
+
+
+def packed_earth(pw=64, ph=64, seed=11, n_pebbles=8, n_cracks=4):
+    """Smooth packed-earth field (palette indices), periodic in both axes.
+
+    Mostly flat mid-tone (`earth`) with large soft light/shade patches that span
+    several 16px tiles, plus very sparse pebbles and short cracks. Split with
+    `split_tiles` and stamp Ground at (x % nx, y % ny) so the 16px grid never
+    shows — do not mix the tiles at random (edges only match their period neighbours).
+    """
+    rng = np.random.default_rng(seed)
+    base = _value_noise(ph, pw, 16, rng) + 0.45 * _value_noise(ph, pw, 32, rng)
+    wx, wy = _value_noise(ph, pw, 16, rng) - 0.5, _value_noise(ph, pw, 16, rng) - 0.5
+    Y, X = np.mgrid[0:ph, 0:pw]
+    v = _sample_periodic(base, Y + 8 * wy, X + 8 * wx)
+    v = (v - v.mean()) / (v.std() + 1e-6)
+    out = np.full((ph, pw), IDX["earth"], int)
+    light = _keep_blobs(_nibble(v > np.quantile(v, 0.91), rng), 10)
+    dark = _keep_blobs(_nibble(v < np.quantile(v, 0.03), rng), 8)
+    for cells in _components(dark):  # shade smudges stay modest, not mud-puddle blobs
+        if len(cells) > 80:
+            for y, x in cells:
+                dark[y, x] = False
+    out[light] = IDX["earth_light"]
+    out[dark & ~light] = IDX["earth_dark"]
+    placed = []
+    tries = 0
+    while len(placed) < n_pebbles and tries < 500:
+        tries += 1
+        x, y = int(rng.integers(0, pw)), int(rng.integers(0, ph))
+        if any(min((x - px) % pw, (px - x) % pw) ** 2 + min((y - py) % ph, (py - y) % ph) ** 2 < 12 ** 2
+               for px, py in placed):
+            continue
+        # mostly warm pebbles; occasional grey stone (~1/5)
+        stamps = _PEBBLES if rng.random() < 0.25 else _PEBBLES[:-1]
+        for dx, dy, c in stamps[int(rng.integers(0, len(stamps)))]:
+            out[(y + dy) % ph, (x + dx) % pw] = IDX[c]
+        placed.append((x, y))
+    placed_c, tries = [], 0
+    while len(placed_c) < n_cracks and tries < 500:
+        tries += 1
+        x, y = int(rng.integers(0, pw)), int(rng.integers(0, ph))
+        if x % T in (0, T - 1) or y % T in (0, T - 1):
+            continue  # don't park a crack on a 16px tile border (would look like a grid)
+        if any(min((x - px) % pw, (px - x) % pw) ** 2 + min((y - py) % ph, (py - y) % ph) ** 2 < 13 ** 2
+               for px, py in placed + placed_c):
+            continue
+        for dx, dy in _CRACKS[int(rng.integers(0, len(_CRACKS)))]:
+            out[(y + dy) % ph, (x + dx) % pw] = IDX["earth_dark"]
+        placed_c.append((x, y))
+    return out
+
+
+def split_tiles(field, t=T):
+    """split a periodic field into a [ny][nx] list of t x t tiles."""
+    h, w = field.shape
+    return [[field[y:y + t, x:x + t].copy() for x in range(0, w, t)] for y in range(0, h, t)]
+
+
+
 def save(tiles, path):
     arr = np.zeros((T, T * len(tiles), 4), np.uint8)
     for i, t in enumerate(tiles):

@@ -92,9 +92,12 @@ def ground(S, grass, shade, rnd, macros=True):
     H, W = grass.shape
     im = Image.new("RGBA", (W * T, H * T))
     full = IDXJ["full"]
+    dinfo = IDXJ["dirt"]
+    dperiod = dinfo["period"]  # [nx, ny]
+    dtiles = dinfo["tiles"]    # [y][x] -> [col, row]
     for y in range(H):
         for x in range(W):
-            im.paste(S.tile(full[rnd.choice(["dirt_a"] * 5 + ["dirt_b", "dirt_c"])]), (x * T, y * T))
+            im.paste(S.tile(dtiles[y % dperiod[1]][x % dperiod[0]]), (x * T, y * T))
     plan = macro_plan(grass) if macros else {}
     for y in range(H):
         for x in range(W):
