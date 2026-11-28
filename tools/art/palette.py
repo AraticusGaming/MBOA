@@ -79,9 +79,9 @@ PALETTE = [
     ("earth",           "#ae6a3d"),  # 63 warm path dirt body
     ("earth_light",     "#cd8f54"),  # 64 path dirt highlights
     # --- seasons extension (fall grass; appended; indices 0-64 never change) ---
-    ("grass_fall_dark", "#4d5326"),  # 65 fall grass shadow / roots
-    ("grass_fall",      "#7a7d33"),  # 66 fall grass body (olive)
-    ("grass_fall_light","#a99a42"),  # 67 fall grass blades / tips (straw gold)
+    ("grass_fall_dark", "#5c5a22"),  # 65 fall grass shadow / roots
+    ("grass_fall",      "#94893a"),  # 66 fall grass body (olive)
+    ("grass_fall_light","#c4ad48"),  # 67 fall grass blades / tips (straw gold)
 ]
 
 def _rgb(h):
