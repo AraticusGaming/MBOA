@@ -26,6 +26,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import grassland_map as gm  # noqa: E402
 import grounding as gd  # noqa: E402
 import build_forest_v3 as v3  # noqa: E402
+import build_forest_v5 as v5  # noqa: E402
+import texture_tiles as tt  # noqa: E402
+import season_art as sa  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 from palette import IDX, RGB  # noqa: E402
@@ -132,18 +135,20 @@ PROPS = [
 
 
 
-# ------------------------------------------------------------------ farm dirt (calmer, flippable 4x4 blocks)
-# The grassland/forest packed-earth field is a 4x4 period whose tan blotches and
-# dark spots tile as an obvious grid across the crop field and roads. Farm dirt
-# is that same field, contrast-reduced onto closer palette colours, with wrap
-# edges cleared to the body colour so each 4x4 block can be flipped independently
-# without a seam. No new drawing: only remaps and flips of existing tiles.
+# ------------------------------------------------------------------ farm dirt (256x256 seamless field)
+# The 64px packed-earth period grids across the crop field, and flipping 4x4
+# blocks of it made straight seams (mirrors break a seamless wrap at the block
+# edge). Farm dirt is a new 256x256 (16x16 tile) field from the same approved
+# generator (`texture_tiles.packed_earth`), season-treated like the forest dirt,
+# then contrast-reduced onto closer palette colours. Place at (x % 16, y % 16).
+# No flips, no region offsets, no hand-drawn pixels. Period is 256px: the farm
+# is 640x368, so the pattern does not repeat inside the fenced field.
 
-DIRT_BODY = {
-    "spring": "earth", "summer": "earth", "fall": "earth", "winter": "brown_mid",
-}
-# High-contrast blotch colours -> closer palette neighbours. Leaf speckles (fall)
-# and snow (winter) are left alone.
+DIRT_PX = 256
+DIRT_TILES = DIRT_PX // 16  # 16
+DIRT_SEED = 23  # not the forest 64px seed, so the farm is not a copy of the path
+# High-contrast blotch colours -> closer palette neighbours. Applied after the
+# season pass so winter snow and fall leaf speckles stay.
 DIRT_CALM = {
     "spring": {"earth_light": "brown_light", "earth_dark": "brown_mid", "tan": "brown_light"},
     "summer": {"earth_light": "brown_light", "earth_dark": "brown_mid", "tan": "brown_light"},
@@ -152,48 +157,44 @@ DIRT_CALM = {
 }
 
 
-def _dirt_field(season):
-    """64x64 calmed dirt, wrap edges set to the body colour so blocks flip cleanly."""
-    sheet = np.array(Image.open(ROOT / f"assets/tilesets/grassland_biome_{season}.png").convert("RGBA"))
-    period = gm.GJ["dirt"]["tiles"]
-    T, field = 16, np.zeros((64, 64, 4), np.uint8)
-    for y in range(4):
-        for x in range(4):
-            c, r = period[y][x]
-            field[y * T:(y + 1) * T, x * T:(x + 1) * T] = sheet[r * T:r * T + T, c * T:c * T + T]
-    body = RGB[IDX[DIRT_BODY[season]]]
-    calm = {tuple(RGB[IDX[a]]): RGB[IDX[b]] for a, b in DIRT_CALM[season].items()}
-    rgb = field[..., :3].copy()
-    for src, dst in calm.items():
-        rgb[(rgb[..., 0] == src[0]) & (rgb[..., 1] == src[1]) & (rgb[..., 2] == src[2])] = dst
-    rgb[0, :], rgb[-1, :], rgb[:, 0], rgb[:, -1] = body, body, body, body
-    field[..., :3] = rgb
-    return field
+def _dirt_idx(season):
+    """256x256 palette-index field, periodic, same look as forest packed earth."""
+    # Area is 16x the 64px field: scale pebbles and cracks so the density matches.
+    f = tt.packed_earth(DIRT_PX, DIRT_PX, seed=DIRT_SEED, n_pebbles=32, n_cracks=16)
+    if season == "fall":
+        f = v5.stamp_interior(f, v5.LEAVES, 0.03, 77,
+                              ok=lambda v: v in (IDX["earth"], IDX["earth_light"]), wrap=True)
+    if season == "winter":
+        snow = f == IDX["earth_light"]
+        g = snow.copy()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            g |= np.roll(np.roll(snow, dy, 0), dx, 1)
+        snow = g
+        for cells in v5._components_wrap(snow):
+            if len(cells) < 12:
+                for y, x in cells:
+                    snow[y, x] = False
+        f = sa.remap(f, v5.DIRT_MAP["winter"])
+        f[(f == IDX["snow"]) & ~snow] = IDX["brown_mid"]
+        stone = np.isin(f, [IDX["stone_light"], IDX["stone_dark"], IDX["stone"]])
+        f[snow & ~stone] = IDX["snow"]
+        edge = snow & ~(np.roll(snow, 1, 0) & np.roll(snow, -1, 0) & np.roll(snow, 1, 1) & np.roll(snow, -1, 1))
+        f[edge & ~stone] = IDX["snow_shade"]
+    for src, dst in DIRT_CALM[season].items():
+        f[f == IDX[src]] = IDX[dst]
+    return f
 
 
 def dirt_atlases():
-    """Write farm_dirt_{season}.png: 4 variants (id, flip-x, flip-y, flip-xy) of the 4x4 field."""
+    """Write farm_dirt_{season}.png (256x256, 16x16 tiles, seamless)."""
     tdir = ROOT / "assets/tilesets"
     for season in SEASONS:
-        field = _dirt_field(season)
-        variants = (field, field[:, ::-1], field[::-1], field[::-1, ::-1])
-        sheet = Image.new("RGBA", (64 * 4, 64))
-        for i, v in enumerate(variants):
-            sheet.paste(Image.fromarray(v), (i * 64, 0))
-        sheet.save(tdir / f"farm_dirt_{season}.png")
+        v3.to_rgba(_dirt_idx(season)).save(tdir / f"farm_dirt_{season}.png")
 
 
 def dirt_cell(x, y):
-    """Atlas [col, row] in farm_dirt_*.png (16 cols x 4 rows) for map cell (x, y).
-    Each 4x4 block picks a deterministic flip (0..3)."""
-    bx, by = x // 4, y // 4
-    v = int(gm._h(bx, by, 17) * 4) % 4
-    lx, ly = x % 4, y % 4
-    if v & 1:
-        lx = 3 - lx
-    if v & 2:
-        ly = 3 - ly
-    return [v * 4 + lx, ly]
+    """Atlas [col, row] in farm_dirt_*.png: the 16x16 period, no flips."""
+    return [x % DIRT_TILES, y % DIRT_TILES]
 
 
 def bake(rows, prefabs):
