@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpeciesData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/species_data.gd" id="1_species"]
+[ext_resource type="Resource" path="res://resources/stats/stat_letters_1_20.tres" id="2_bands"]
+
+[resource]
+script = ExtResource("1_species")
+id = &"frog"
+display_name = "Frog"
+family = 4
+modifier = &""
+biomes = PackedInt32Array(2, 3)
+wild_catchable = false
+favorite_food_id = &"snouter_roe"
+preferred_food_type = &"fish"
+favorite_crops = PackedStringArray("turnip", "tomato", "pumpkin", "")
+stat_bands = ExtResource("2_bands")
+rank_variants = {}
+variant_names = {}
+color = Color(0.35, 0.6, 0.35, 1)

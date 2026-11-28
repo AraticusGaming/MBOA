@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/farm/farm_grid.gd" id="1_grid"]
 [ext_resource type="Resource" path="res://resources/crops/placeholder_crop.tres" id="2_crop"]
@@ -26,6 +26,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/world/shop_counter.tscn" id="19_counter"]
 [ext_resource type="PackedScene" path="res://scenes/world/monster_pen.tscn" id="24_pen"]
+[ext_resource type="PackedScene" path="res://scenes/world/nursery.tscn" id="25_nursery"]
 
 [node name="Farm" type="Node2D"]
 
@@ -95,6 +96,9 @@ position = Vector2(280, 24)
 kind = 2
 area = Rect2(0, 0, 64, 72)
 gate = Vector2(32, 84)
+
+[node name="Nursery" parent="." instance=ExtResource("25_nursery")]
+position = Vector2(392, 24)
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
 position = Vector2(320, 128)

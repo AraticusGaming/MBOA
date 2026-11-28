@@ -18,12 +18,20 @@ signal assessment_completed(monster: RefCounted)
 signal care_changed
 ## End-of-day care results (see apply_daily_care).
 signal daily_care_applied(report: Dictionary)
+## The Nursery's eggs / pregnancies changed (bred, ticked, hatched).
+signal nursery_changed
+## Babies joined the roster (an egg hatched or a baby was born).
+signal offspring_born(babies: Array, incubation: RefCounted)
 
 const MONSTER_CONFIG_PATH := "res://resources/monsters/monster_config.tres"
 const PASS_OUT_CONFIG_PATH := "res://resources/pass_out_config.tres"
 const ENERGY_CONFIG_PATH := "res://resources/energy_config.tres"
 const ECONOMY_CONFIG_PATH := "res://resources/economy_config.tres"
 const CARE_CONFIG_PATH := "res://resources/monsters/care_config.tres"
+const BREEDING_CONFIG_PATH := "res://resources/monsters/breeding_config.tres"
+const BREEDING_PATH := "res://scripts/creatures/breeding.gd"
+const INCUBATION_PATH := "res://scripts/creatures/incubation.gd"
+const SPECIES_CATALOG_PATH := "res://resources/monsters/species_catalog.tres"
 const ITEM_CATALOG_PATH := "res://resources/items/item_catalog.tres"
 const HOME_PASTURE := &"pasture"
 const HOME_BARN := &"barn"
@@ -32,6 +40,15 @@ var pass_out_config: PassOutConfig
 var energy_config: EnergyConfig
 var economy_config: EconomyConfig
 var care_config: CareConfig
+## Shared breeding rules (a BreedingConfig); injectable for tests. Untyped,
+## and the breeding scripts are loaded by path (BREEDING_PATH etc.): naming
+## Breeding / BreedingConfig / Incubation in this autoload trips the engine's
+## "resources still in use at exit" quirk (see _items()).
+var breeding_config: Resource
+## Eggs and pregnancies at the Nursery (Incubation instances).
+var incubations: Array = []
+## Rolls babies; seed it in tests.
+var breeding_rng := RandomNumberGenerator.new()
 ## PenData for the pasture and barn (resources/buildings/).
 var pasture_data: PenData
 var barn_data: PenData
@@ -68,6 +85,8 @@ func _init() -> void:
 	energy_config = GameClock._load_or_default(ENERGY_CONFIG_PATH, EnergyConfig) as EnergyConfig
 	economy_config = GameClock._load_or_default(ECONOMY_CONFIG_PATH, EconomyConfig) as EconomyConfig
 	care_config = GameClock._load_or_default(CARE_CONFIG_PATH, CareConfig) as CareConfig
+	breeding_config = load(BREEDING_CONFIG_PATH)
+	breeding_rng.randomize()
 	pasture_data = GameClock._load_or_default(CareConfig.PASTURE_PATH, PenData) as PenData
 	barn_data = GameClock._load_or_default(CareConfig.BARN_PATH, PenData) as PenData
 	health = energy_config.max_health
@@ -574,6 +593,147 @@ func give_angie_gift(m: RefCounted) -> Dictionary:
 	return out
 
 
+# --- Nursery and breeding (Slice 4) -------------------------------------------------
+## The rules are in Breeding (shared by every species); this adds what is
+## about the player's farm: owning both monsters, room in the Nursery, a
+## pregnant monster can't breed again, and paying for a modifier item.
+
+func get_nursery_slots() -> int:
+	return breeding_config.nursery_slots
+
+
+func get_free_nursery_slots() -> int:
+	return maxi(get_nursery_slots() - incubations.size(), 0)
+
+
+## The pregnancy `m` is carrying (null = none).
+func get_carried(m: RefCounted) -> RefCounted:
+	if m == null:
+		return null
+	for inc in incubations:
+		if inc.carrier_uid == m.uid:
+			return inc
+	return null
+
+
+func is_pregnant(m: RefCounted) -> bool:
+	return get_carried(m) != null
+
+
+## Owned monsters that could be picked at the Nursery right now (a star, not
+## pregnant).
+func get_breeding_candidates() -> Array:
+	return monsters.filter(func(m): return m.has_star() and not is_pregnant(m))
+
+
+## Why the pair can't be bred here ("" = it can). `pedigree` is picked first.
+func get_breed_block(pedigree: RefCounted, partner: RefCounted, modifier: StringName = &"") -> String:
+	if pedigree == null or partner == null:
+		return "Pick two monsters"
+	if not monsters.has(pedigree) or not monsters.has(partner):
+		return "Not your monster"
+	for m in [pedigree, partner]:
+		if is_pregnant(m):
+			return "%s is pregnant" % m.get_display_name()
+	if get_free_nursery_slots() <= 0:
+		return "The Nursery is full"
+	if modifier != &"":
+		var item_id: StringName = breeding_config.get_modifier_item(modifier)
+		if item_id != &"" and inventory.count(item_id) <= 0:
+			return "Needs the modifier item"
+	return _breeding().get_pair_block(pedigree, partner, modifier, breeding_config)
+
+
+func can_breed(pedigree: RefCounted, partner: RefCounted, modifier: StringName = &"") -> bool:
+	return get_breed_block(pedigree, partner, modifier) == ""
+
+
+## What breeding the pair would give, for the Nursery preview:
+## {species_id, source, recipe_id, reason, kind, days, count} (no randomness).
+func preview_breeding(pedigree: RefCounted, partner: RefCounted, modifier: StringName = &"") -> Dictionary:
+	var out := {"species_id": &"", "source": 0, "recipe_id": &"", "reason": "",
+		"kind": -1, "days": 0, "count": 0}
+	if pedigree == null or partner == null:
+		return out
+	out.merge(_breeding().resolve_species(pedigree, partner, modifier, breeding_config), true)
+	var sp = load(SPECIES_CATALOG_PATH).get_species(out.species_id)
+	if sp:
+		var profile = _breeding().get_profile(sp)
+		out.kind = profile.get_reproduction(breeding_config, sp.family)
+		out.days = profile.get_incubation_days(breeding_config, sp.family)
+		out.count = profile.get_offspring_count(breeding_config)
+	return out
+
+
+## Breeds the pair at the Nursery. GDD: breeding always succeeds for now.
+## Returns {ok, reason, incubation}.
+func breed(pedigree: RefCounted, partner: RefCounted, modifier: StringName = &"") -> Dictionary:
+	var result := {"ok": false, "reason": "", "incubation": null}
+	result.reason = get_breed_block(pedigree, partner, modifier)
+	if result.reason != "":
+		return result
+	var day := clock.day if clock else 0
+	var inc = _breeding().breed(pedigree, partner, breeding_rng, modifier, day, breeding_config)
+	if inc == null:
+		result.reason = "Breeding failed"
+		return result
+	var item_id: StringName = breeding_config.get_modifier_item(modifier) if modifier != &"" else &""
+	if item_id != &"":
+		inventory.remove(item_id, 1)
+	incubations.append(inc)
+	result.ok = true
+	result.incubation = inc
+	nursery_changed.emit()
+	return result
+
+
+## Where a newborn goes: the barn if it is bonded enough and there's a stall,
+## else the pasture (&"" = no room anywhere).
+func get_newborn_home(baby: RefCounted) -> StringName:
+	if baby.can_go_to_barn() and has_room(HOME_BARN):
+		return HOME_BARN
+	return HOME_PASTURE if has_room(HOME_PASTURE) else &""
+
+
+## Day-end Nursery tick: every egg / pregnancy advances a day; ready ones
+## hatch (or give birth) into the barn or pasture. Babies without room wait
+## in the Nursery until there is. Returns {born (Array of Monster), waiting}.
+func tick_nursery() -> Dictionary:
+	var report := {"born": [], "waiting": 0}
+	for inc in incubations.duplicate():
+		if not inc.tick_day():
+			continue
+		var born := deliver(inc)
+		report.born.append_array(born)
+		if not inc.babies.is_empty():
+			report.waiting += inc.babies.size()
+	nursery_changed.emit()
+	return report
+
+
+## Moves a ready incubation's babies into the roster (as many as fit).
+## Returns the babies placed; the incubation is removed once it is empty.
+func deliver(inc: RefCounted) -> Array:
+	var born: Array = []
+	if inc == null or not inc.is_ready():
+		return born
+	for baby in inc.babies.duplicate():
+		var home := get_newborn_home(baby)
+		if home == &"":
+			break
+		baby.home = home
+		monsters.append(baby)
+		inc.babies.erase(baby)
+		born.append(baby)
+	if inc.babies.is_empty():
+		incubations.erase(inc)
+	if not born.is_empty():
+		monsters_changed.emit()
+		care_changed.emit()
+		offspring_born.emit(born, inc)
+	return born
+
+
 func get_party_max() -> int:
 	var cfg := load(MONSTER_CONFIG_PATH) as MonsterConfig
 	return cfg.party_max if cfg else 2
@@ -593,6 +753,7 @@ func to_dict() -> Dictionary:
 		"last_sleep_was_pass_out": last_sleep_was_pass_out,
 		"pass_out_count": pass_out_count,
 		"barn_upgrades": barn_upgrades,
+		"incubations": incubations.map(func(inc): return inc.to_dict()),
 	}
 
 
@@ -623,6 +784,11 @@ func from_dict(data: Dictionary) -> void:
 	last_sleep_was_pass_out = bool(data.get("last_sleep_was_pass_out", false))
 	pass_out_count = int(data.get("pass_out_count", 0))
 	barn_upgrades = clampi(int(data.get("barn_upgrades", 0)), 0, barn_data.max_upgrades)
+	incubations.clear()
+	for idata in data.get("incubations", []):
+		if idata is Dictionary:
+			incubations.append(load(INCUBATION_PATH).from_dict(idata))
+	nursery_changed.emit()
 	care_changed.emit()
 
 
@@ -633,9 +799,15 @@ func _on_inventory_changed() -> void:
 func _on_day_ended(_day: int, pass_out: bool) -> void:
 	apply_sleep(pass_out)
 	apply_daily_care()
+	tick_nursery()
 
 
 ## The item catalog, loaded by path: naming ItemCatalog (which names
 ## ItemData) in this autoload trips the "resources still in use" quirk.
 func _items() -> Resource:
 	return load(ITEM_CATALOG_PATH)
+
+
+## The Breeding script (static functions), loaded by path for the same reason.
+func _breeding() -> Script:
+	return load(BREEDING_PATH)

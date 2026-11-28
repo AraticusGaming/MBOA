@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/farm/farm.tscn" id="1_farm"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2_hud"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/core/debug_keys.gd" id="4_debug"]
 [ext_resource type="PackedScene" path="res://scenes/ui/shop_ui.tscn" id="5_shopui"]
 [ext_resource type="PackedScene" path="res://scenes/ui/care_ui.tscn" id="6_careui"]
+[ext_resource type="PackedScene" path="res://scenes/ui/nursery_ui.tscn" id="7_nurseryui"]
 
 [node name="Main" type="Node2D"]
 
@@ -19,6 +20,8 @@ script = ExtResource("3_tint")
 [node name="ShopUI" parent="." instance=ExtResource("5_shopui")]
 
 [node name="CareUI" parent="." instance=ExtResource("6_careui")]
+
+[node name="NurseryUI" parent="." instance=ExtResource("7_nurseryui")]
 
 [node name="DebugKeys" type="Node" parent="."]
 script = ExtResource("4_debug")

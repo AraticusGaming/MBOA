@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BreedingRecipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/breeding_recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"critter_fire"
+result_species = &"cinderkin"
+pedigree_family = 6
+partner_family = -1
+modifier = &"fire"

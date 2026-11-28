@@ -15,6 +15,17 @@ Pass-out money penalty (10%), clock numbers, habitat gating, starting biome, fam
 6. Do seasons change anything beyond crops and favorite foods?
 7. Stat letter bands for stats with other ranges (such as 1-25), and the stat ranges per stat.
 
+## Breeding (Slice 4, wired as data with placeholders)
+8. Which species lay eggs and which give birth, and how many days (2-4) each takes (`BreedingProfile` per species; family split is the placeholder).
+9. Does a breeding modifier work when the two parents are different families? (Now: yes, by the Pedigree's family.)
+10. Is breeding Cinderkin x Cinderkin giving a plain Chipmunk what you want? (GDD: modifiers don't pass on.) Do Chipmunk and Frog exist as wild, catchable species?
+11. How does care raise offspring quality (GDD: a baby can out-rank its parents)? Babies copy the Pedigree's base stats for now.
+12. Does breeding cost anything (bond, the star, Coins), and how many babies per breeding?
+13. Permanent death: what can kill a monster (old age, battle, neglect), is there any warning first, and what happens to its parentage records?
+14. Traits: the trait list, how care earns them, inheritance odds, and which negative traits neglect causes.
+15. Lineage: how many generations, how big the bonus, and does a cross-species breeding reset it?
+16. Aging: how long monsters live, what changes as elders, and does age tie into permanent death?
+
 ## Remaining notes
 - **Tired at midnight.** The GDD gives the state but not its effect (slower movement? less stamina?).
 - **Climate** in the GDD means the egg or pregnancy environment, not weather (Milestone 7).
