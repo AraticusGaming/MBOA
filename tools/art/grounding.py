@@ -67,6 +67,14 @@ KIND = {
     "log": dict(tufts=2, reach=4, widen=0, depth=2),
     "fern": dict(tufts=2, reach=4, widen=0, depth=1),
     "mushrooms": dict(tufts=1, reach=4, widen=0, depth=1),
+    # grassland biome
+    "tree_apple": dict(tufts=4, reach=8, widen=0, depth=2),
+    "boulder": dict(tufts=2, reach=4, widen=0, depth=2),
+    "stones": dict(tufts=1, reach=4, widen=0, depth=1),
+    "shrub": dict(tufts=2, reach=5, widen=0, depth=2),
+    "wildflowers_mixed": dict(tufts=1, reach=4, widen=0, depth=1),
+    "wildflowers_pink": dict(tufts=1, reach=4, widen=0, depth=1),
+    "wildflowers_gold": dict(tufts=1, reach=4, widen=0, depth=1),
 }
 
 # soft-shadow draw: sprite sits ON the shadow (top of the opaque shadow 2px above the origin)
@@ -198,7 +206,7 @@ def _stamp(idx, rows, x0, y0, role, allow=None):
     return out
 
 
-def overlap_tufts(idx, season, name, n_tufts, reach, seed):
+def overlap_tufts(idx, season, name, n_tufts, reach, seed, grass_role=None):
     """a few tufts / drifts along the front of the base, overlapping the flare."""
     out = idx.copy()
     H, W = out.shape
@@ -229,7 +237,7 @@ def overlap_tufts(idx, season, name, n_tufts, reach, seed):
             allow[y, x] = True
     # smaller tufts on props (the 5-wide ones sprout past a 16px bush)
     palette_t = TUFTS if name.startswith("tree") else TUFTS[:2]
-    role = GRASS_ROLE[season]
+    role = (grass_role or GRASS_ROLE)[season]
     for i, x in enumerate(sites):
         if season == "winter":
             rows = DRIFTS[int(_h(seed, name, i) * len(DRIFTS)) % len(DRIFTS)]
@@ -246,12 +254,12 @@ def overlap_tufts(idx, season, name, n_tufts, reach, seed):
     return out
 
 
-def ground_sprite(idx, season, name):
+def ground_sprite(idx, season, name, grass_role=None):
     """return a grounded copy of a palette-index sprite. Unknown names pass through."""
     if name not in KIND or idx is None:
         return idx
     cfg = KIND[name]
     out = remove_base_outline(idx, cfg["reach"])
-    out = overlap_tufts(out, season, name, cfg["tufts"], cfg["reach"], seed=21)
+    out = overlap_tufts(out, season, name, cfg["tufts"], cfg["reach"], seed=21, grass_role=grass_role)
     out = contact_shadow(out, widen=cfg["widen"], depth=cfg["depth"], color=contact_color(season), reach=cfg["reach"])
     return out
