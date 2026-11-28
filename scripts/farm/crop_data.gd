@@ -119,16 +119,32 @@ func get_season_names() -> PackedStringArray:
 	return names
 
 
-## True when ART's crops_starter.png is present and this crop has a row on it.
+## True when this crop should sample ART's crops_starter.png (the file is
+## loaded and this crop has a row on it).
 func uses_starter_sheet() -> bool:
-	return sheet_row >= 0 and ResourceLoader.exists(STARTER_SHEET_PATH)
+	if sheet_row < 0:
+		return false
+	var sheet := get_active_sheet()
+	return _is_starter_sheet(sheet) and sheet.get_width() > 0
 
 
-## Sheet to draw: the starter atlas when it has landed, otherwise sprite_sheet.
+## Sheet to draw: the starter atlas when it has landed and loads, otherwise
+## sprite_sheet (tinted crop_basic.png). Prefer the exported sprite_sheet when
+## it already is that atlas, so the texture is loaded with the CropData
+## resource instead of first being load()'d inside FarmGrid._draw.
 func get_active_sheet() -> Texture2D:
-	if uses_starter_sheet():
-		return load(STARTER_SHEET_PATH) as Texture2D
+	if sheet_row >= 0:
+		if _is_starter_sheet(sprite_sheet) and sprite_sheet.get_width() > 0:
+			return sprite_sheet
+		if ResourceLoader.exists(STARTER_SHEET_PATH):
+			var loaded := load(STARTER_SHEET_PATH) as Texture2D
+			if loaded != null and loaded.get_width() > 0:
+				return loaded
 	return sprite_sheet
+
+
+func _is_starter_sheet(tex: Texture2D) -> bool:
+	return tex != null and tex.resource_path == STARTER_SHEET_PATH
 
 
 ## Frame indices for the four stages on the active sheet.

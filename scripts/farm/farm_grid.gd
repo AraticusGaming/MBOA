@@ -102,6 +102,7 @@ func _ready() -> void:
 	_rebuild_tree_index()
 	_place_starting_trees()
 	_setup_soil_layer()
+	_warm_draw_textures()
 	if clock == null:
 		clock = get_node_or_null("/root/Clock") as GameClock
 	if clock and not clock.day_started.is_connected(_on_day_started):
@@ -483,14 +484,16 @@ func _draw_crop(plot: FarmPlot, rect: Rect2) -> void:
 	if crop == null:
 		return
 	var sheet := crop.get_active_sheet()
-	if sheet != null:
+	if sheet != null and sheet.get_width() > 0 and sheet.get_height() > 0:
 		var region := crop.get_frame_region(crop.get_frame_for_growth(plot.growth_days, plot.regrow_cycle))
-		# Bottom-center the frame on the cell (taller crop frames grow upward).
-		var pos := Vector2(rect.position.x + (rect.size.x - region.size.x) * 0.5,
-			rect.end.y - region.size.y)
-		draw_texture_rect_region(sheet, Rect2(pos.round(), region.size), region,
-			crop.sprite_tint)
-		return
+		if region.size.x > 0.0 and region.size.y > 0.0:
+			# Bottom-center the frame on the cell (taller crop frames grow upward).
+			var pos := Vector2(rect.position.x + (rect.size.x - region.size.x) * 0.5,
+				rect.end.y - region.size.y)
+			# The tint only tells placeholder crops apart; ART's starter sheet is drawn as is.
+			var tint := Color.WHITE if crop.uses_starter_sheet() else crop.sprite_tint
+			draw_texture_rect_region(sheet, Rect2(pos.round(), region.size), region, tint)
+			return
 	var t := float(crop.get_stage(plot.growth_days, plot.regrow_cycle)) / float(CropData.STAGE_COUNT - 1)
 	var size := lerpf(4.0, cell_size - 4.0, t)
 	var col := color_seedling.lerp(crop.placeholder_color, t)
@@ -615,6 +618,29 @@ func _grow_tree(tree: FarmTree) -> void:
 		tree.stage += 1
 		tree.days_in_stage = 0
 		tree.hits = 0
+
+
+## GL Compatibility: a CompressedTexture2D that is first sampled in
+## draw_texture_rect_region() during _draw is drawn as an opaque modulate
+## quad (solid white when the tint is white; previously the sprite_tint
+## color). Binding each sheet to a CanvasItem before the first draw uploads
+## it correctly. CropData.sprite_sheet ExtResources also do this when the
+## farm scene loads; this covers sheets that were only load()'d at draw time.
+func _warm_draw_textures() -> void:
+	var warmer := Sprite2D.new()
+	warmer.name = "TextureWarmer"
+	warmer.visible = false
+	add_child(warmer, false, Node.INTERNAL_MODE_BACK)
+	var seen: Dictionary = {}
+	for crop in crops:
+		var sheet := crop.get_active_sheet() if crop else null
+		if sheet and not seen.has(sheet):
+			seen[sheet] = true
+			warmer.texture = sheet
+	for tree in trees:
+		if tree and tree.sprite_sheet and not seen.has(tree.sprite_sheet):
+			seen[tree.sprite_sheet] = true
+			warmer.texture = tree.sprite_sheet
 
 
 func _setup_soil_layer() -> void:

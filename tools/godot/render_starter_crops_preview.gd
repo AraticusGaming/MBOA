@@ -1,9 +1,10 @@
 extends SceneTree
 ## Renders the five starter crops at all four growth stages and saves a PNG.
-## Needs a real display (not --headless), e.g. under Xvfb:
-##   xvfb-run -a /home/box/bin/godot --path . --rendering-driver opengl3 \
+## Import assets first, then run under a real display (not --headless), e.g. Xvfb:
+##   godot --headless --path . --import
+##   xvfb-run -a godot --path . --rendering-driver opengl3 \
 ##     --script res://tools/godot/render_starter_crops_preview.gd -- \
-##     /workspace/screenshots/mboa_starter_crops.png
+##     /workspace/screenshots/mboa_starter_crops_art.png
 
 const STARTER := [
 	&"wet_waxweed",
@@ -17,6 +18,13 @@ const STARTER := [
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out := args[0] if args.size() > 0 else "user://mboa_starter_crops.png"
+	# The starter atlas must already be imported (.godot/imported/*.ctex).
+	# Run `godot --headless --path . --import` first if this fails.
+	var sheet := load(CropData.STARTER_SHEET_PATH) as Texture2D
+	if sheet == null or sheet.get_width() <= 0:
+		push_error("crops_starter.png did not load (run godot --headless --path . --import first)")
+		quit(1)
+		return
 	var main := (load("res://scenes/main/main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await process_frame
