@@ -39,6 +39,10 @@ Rulings from Ledan (Stardew-style), awaiting the user's confirmation, are marked
 | Stone item | dropped by rocks | `resources/obstacles/rock.tres` `drop_item_id` |
 
 ## Crops
+
+- **Prices (Tim ruling 2026-11-28, tune after playtest):** carrot seeds 20 / sells 35 / 4 days; potato 50 / 80 / 6; cabbage 80 / 150 / 9; strawberry 100 / 60 / 8, regrows every 4; waxweed starter 40, wet waxweed 60, dried 70. Seeds sell back at half price.
+- **Shipping bin:** pays the item's sell price overnight (same as the counter). Using it with a tool selected takes the last stack back (Stardew undo). The shop counter still buys too until it is removed.
+- **Saving:** autosave each morning plus a manual Save in the pause menu that saves mid-day (Stardew only saves overnight; open question whether to keep that).
 The starter set is a user ruling: exactly five crops (Waxweed, Carrot, Strawberry, Potato, Cabbage), each with four stages (seed, sprout, growing, ripe). Seasons, days per stage, prices and regrow days below are **not GDD, placeholder** unless a DECISIONS ruling is noted.
 
 | Item | Value | Where |

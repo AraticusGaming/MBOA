@@ -22,6 +22,11 @@ signal daily_care_applied(report: Dictionary)
 signal nursery_changed
 ## Babies joined the roster (an egg hatched or a baby was born).
 signal offspring_born(babies: Array, incubation: RefCounted)
+## The shipping bin's contents changed (ship_slot / take_back_last).
+signal shipping_changed
+## A day ended: the end-of-day report (shipping paid, the day's farm work,
+## pass-out penalties). The DayReport UI shows it. See build_day_report().
+signal day_report_ready(report: Dictionary)
 
 const MONSTER_CONFIG_PATH := "res://resources/monsters/monster_config.tres"
 const PASS_OUT_CONFIG_PATH := "res://resources/pass_out_config.tres"
@@ -77,6 +82,14 @@ var assessment_done: bool = false
 ## True if the most recent day ended by passing out (2 AM) instead of sleeping.
 var last_sleep_was_pass_out: bool = false
 var pass_out_count: int = 0
+## Items in the shipping bin, paid at the end of the day (Stardew rule):
+## [{"id": String, "count": int}] in the order they were shipped.
+var shipping: Array = []
+## Today's farm work for the end-of-day report: key -> count (harvested,
+## trees_felled, debris_cleared, tiles_tilled, wood, stone...).
+var day_stats: Dictionary = {}
+## The most recent end-of-day report (not saved).
+var last_report: Dictionary = {}
 var clock: GameClock
 
 
@@ -107,6 +120,15 @@ func bind_clock(c: GameClock) -> void:
 	clock = c
 	if clock:
 		clock.day_ended.connect(_on_day_ended)
+
+
+## Everything back to a brand-new game (title screen -> New Game).
+func reset_for_new_game() -> void:
+	from_dict({})
+	_set_health(energy_config.max_health)
+	_set_stamina(energy_config.max_stamina)
+	last_report = {}
+	apply_starting_kit()
 
 
 ## New-game Coins and items from economy_config (placeholders). Replaces the
@@ -200,6 +222,86 @@ func _set_health(value: float) -> void:
 	if v != health:
 		health = v
 		health_changed.emit(health, energy_config.max_health)
+
+
+# --- Shipping bin and the day report -----------------------------------------
+
+## Puts `amount` (-1 = the whole stack) from inventory slot `slot` in the
+## shipping bin. Only sellable items. Returns how many were shipped.
+func ship_slot(slot: int, amount: int = -1) -> int:
+	# Looked up through _items(), not inventory.get_item_in_slot(): that one is
+	# typed ItemData, which trips the "resources still in use" quirk here.
+	var st = inventory.get_slot(slot)
+	var item = _items().get_item(StringName(st.id)) if st else null
+	if item == null or not item.can_sell():
+		return 0
+	var have: int = st.count
+	var n := inventory.remove_from_slot(slot, have if amount < 0 else mini(amount, have))
+	if n <= 0:
+		return 0
+	if not shipping.is_empty() and shipping[-1].id == String(item.id):
+		shipping[-1].count += n
+	else:
+		shipping.append({"id": String(item.id), "count": n})
+	shipping_changed.emit()
+	return n
+
+
+## Takes the last shipped stack back out of the bin (Stardew lets you undo the
+## last item). Returns how many came back.
+func take_back_last() -> int:
+	if shipping.is_empty():
+		return 0
+	var last: Dictionary = shipping[-1]
+	var n := inventory.add(StringName(last.id), int(last.count))
+	if n <= 0:
+		return 0
+	last.count -= n
+	if last.count <= 0:
+		shipping.pop_back()
+	shipping_changed.emit()
+	return n
+
+
+## Coins the bin's contents will pay tonight.
+func get_shipping_value() -> int:
+	var total := 0
+	for e in shipping:
+		var item = _items().get_item(StringName(e.id))
+		if item:
+			total += int(e.count) * item.sell_price
+	return total
+
+
+func record_stat(key: StringName, amount: int = 1) -> void:
+	day_stats[key] = int(day_stats.get(key, 0)) + amount
+
+
+## Pays the shipping bin and builds the end-of-day report (called when the day
+## ends; also usable directly in tests). Clears the bin and today's stats.
+func build_day_report(day: int, pass_out: bool) -> Dictionary:
+	var lines: Array = []
+	var earned := 0
+	var merged: Dictionary = {}
+	for e in shipping:
+		merged[e.id] = int(merged.get(e.id, 0)) + int(e.count)
+	for id in merged:
+		var item = _items().get_item(StringName(id))
+		var price: int = item.sell_price if item else 0
+		var n: int = merged[id]
+		lines.append({"id": id, "name": item.display_name if item else String(id), "count": n,
+			"price": price, "total": n * price})
+		earned += n * price
+	lines.sort_custom(func(a, b): return a.total > b.total)
+	var coins_before := coins
+	if earned > 0:
+		add_coins(earned)
+	shipping.clear()
+	shipping_changed.emit()
+	var report := {"day": day, "pass_out": pass_out, "shipped": lines, "earned": earned,
+		"coins_before": coins_before, "stats": day_stats.duplicate()}
+	day_stats.clear()
+	return report
 
 
 # --- Sleep --------------------------------------------------------------------
@@ -754,6 +856,8 @@ func to_dict() -> Dictionary:
 		"pass_out_count": pass_out_count,
 		"barn_upgrades": barn_upgrades,
 		"incubations": incubations.map(func(inc): return inc.to_dict()),
+		"shipping": shipping.duplicate(true),
+		"day_stats": day_stats.duplicate(),
 	}
 
 
@@ -788,6 +892,16 @@ func from_dict(data: Dictionary) -> void:
 	for idata in data.get("incubations", []):
 		if idata is Dictionary:
 			incubations.append(load(INCUBATION_PATH).from_dict(idata))
+	shipping = []
+	for e in data.get("shipping", []):
+		if e is Dictionary and int(e.get("count", 0)) > 0:
+			shipping.append({"id": String(e.get("id", "")), "count": int(e.count)})
+	day_stats = {}
+	var ds = data.get("day_stats", {})
+	if ds is Dictionary:
+		for k in ds:
+			day_stats[StringName(k)] = int(ds[k])
+	shipping_changed.emit()
 	nursery_changed.emit()
 	care_changed.emit()
 
@@ -796,11 +910,17 @@ func _on_inventory_changed() -> void:
 	inventory_changed.emit()
 
 
-func _on_day_ended(_day: int, pass_out: bool) -> void:
-	apply_sleep(pass_out)
+func _on_day_ended(day: int, pass_out: bool) -> void:
+	# Stardew order: the bin pays out overnight, then sleep / pass-out rules.
+	var report := build_day_report(day, pass_out)
+	var penalties := apply_sleep(pass_out)
+	report["penalties"] = penalties
+	report["coins_after"] = coins
+	last_report = report
 	apply_daily_care()
 	tick_nursery()
 	inventory.tick_drying()
+	day_report_ready.emit(last_report)
 
 
 ## The item catalog, loaded by path: naming ItemCatalog (which names

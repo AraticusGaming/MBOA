@@ -167,6 +167,9 @@ func _test_bed_in_scene() -> void:
 	check(not ps.last_sleep_was_pass_out, "bed sleep is not a pass-out")
 	check(clock.get_pause_reasons().has(&"sleep_fade"), "clock paused during fade-in")
 	await create_timer(1.5).timeout
+	var report := main.get_node("DayReport") as DayReport
+	check(report.is_open() and clock.get_pause_reasons().has(&"day_report"), "end-of-day report shown, time waits")
+	report.close()
 	check(not fade.visible and not clock.is_paused(), "fade finished and clock resumed")
 	check(player.global_position.is_equal_approx(bed.get_wake_position()), "player wakes at the bed")
 	# Pass out far from the bed: still wakes in bed (GDD).

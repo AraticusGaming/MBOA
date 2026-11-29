@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/farm/farm.tscn" id="1_farm"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2_hud"]
@@ -8,7 +8,12 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/care_ui.tscn" id="6_careui"]
 [ext_resource type="PackedScene" path="res://scenes/ui/nursery_ui.tscn" id="7_nurseryui"]
 
+[ext_resource type="Script" path="res://scripts/main/main.gd" id="10_main"]
+[ext_resource type="Script" path="res://scripts/ui/day_report.gd" id="11_report"]
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="12_pause"]
+
 [node name="Main" type="Node2D"]
+script = ExtResource("10_main")
 
 [node name="DayNightTint" type="CanvasModulate" parent="."]
 script = ExtResource("3_tint")
@@ -25,3 +30,9 @@ script = ExtResource("3_tint")
 
 [node name="DebugKeys" type="Node" parent="."]
 script = ExtResource("4_debug")
+
+[node name="DayReport" type="CanvasLayer" parent="."]
+script = ExtResource("11_report")
+
+[node name="PauseMenu" type="CanvasLayer" parent="."]
+script = ExtResource("12_pause")

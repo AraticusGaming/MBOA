@@ -129,6 +129,14 @@ func resume(reason: StringName = &"default") -> void:
 		paused_changed.emit(false)
 
 
+## Drops every pause reason (title screen -> game).
+func clear_pauses() -> void:
+	var was := is_paused()
+	_pause_reasons.clear()
+	if was:
+		paused_changed.emit(false)
+
+
 func is_paused() -> bool:
 	return not _pause_reasons.is_empty()
 

@@ -7,8 +7,8 @@ const MAIN_SCENE := "res://scenes/main/main.tscn"
 
 
 func _run_tests() -> void:
-	check_eq(ProjectSettings.get_setting("application/run/main_scene"), MAIN_SCENE,
-		"main_scene is set")
+	check_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/main/title.tscn",
+		"main_scene is the title screen")
 	var clock := root.get_node_or_null("Clock") as GameClock
 	check(clock != null, "Clock autoload present")
 	for action in ["move_up", "move_down", "move_left", "move_right", "interact",

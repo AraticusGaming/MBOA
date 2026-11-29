@@ -1,4 +1,4 @@
-[gd_scene load_steps=45 format=3]
+[gd_scene load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://scripts/farm/farm_grid.gd" id="1_grid"]
 [ext_resource type="Resource" path="res://resources/crops/placeholder_crop.tres" id="2_crop"]
@@ -46,6 +46,7 @@
 [ext_resource type="Resource" path="res://resources/farm/debris_config.tres" id="51_debris"]
 [ext_resource type="Script" path="res://scripts/farm/farm_objects.gd" id="52_objects"]
 [ext_resource type="Script" path="res://scripts/farm/building_sprite.gd" id="53_bsprite"]
+[ext_resource type="Script" path="res://scripts/farm/shipping_bin.gd" id="54_bin"]
 [ext_resource type="Script" path="res://scripts/world/farm_camera.gd" id="32_camera"]
 
 [node name="Farm" type="Node2D"]
@@ -108,6 +109,10 @@ color_roof = Color(0.42, 0.28, 0.16, 1)
 [node name="Sprite" type="Sprite2D" parent="ShippingBin"]
 script = ExtResource("53_bsprite")
 key = "shipping_bin"
+
+[node name="Drop" type="Area2D" parent="ShippingBin"]
+position = Vector2(0, 8)
+script = ExtResource("54_bin")
 
 [node name="Bed" parent="." instance=ExtResource("5_bed")]
 position = Vector2(992, 236)

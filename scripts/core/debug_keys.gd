@@ -1,6 +1,6 @@
 extends Node
 ## Debug-only shortcuts: F1/F2/F3 = clock speed x1/x10/x60, F4 = sleep now,
-## F5 = save, F9 = load (SaveManager, user://save_slot_0.json).
+## F5 = save, F9 = load (SaveManager, the current save slot).
 ## Disabled in release exports.
 
 @export var enabled_in_release: bool = false
