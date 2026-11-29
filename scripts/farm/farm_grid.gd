@@ -125,6 +125,7 @@ func _ready() -> void:
 	_place_starting_trees()
 	_setup_blockers()
 	_setup_soil_layer()
+	_setup_overlay()
 	_warm_draw_textures()
 	if clock == null:
 		clock = get_node_or_null("/root/Clock") as GameClock
@@ -575,7 +576,34 @@ func from_dict(data: Dictionary) -> bool:
 
 # --- Drawing (placeholder art) ---------------------------------------------
 
+## Crops, the cursor highlight and placeholder art are painted on the
+## CropOverlay child, not on this node: the grid is y-sorted (so trees and
+## debris sort with the player), and in a y-sorted node show_behind_parent no
+## longer puts the SoilLayer under this node's own drawing. The overlay is
+## added after the SoilLayer, so crops always sit on top of the soil.
+var _overlay: Node2D
+var _ci: CanvasItem = self
+
+
+func _setup_overlay() -> void:
+	if _overlay:
+		return
+	_overlay = Node2D.new()
+	_overlay.name = "CropOverlay"
+	add_child(_overlay, false, Node.INTERNAL_MODE_BACK)
+	_overlay.draw.connect(func() -> void: _paint(_overlay))
+	_overlay.queue_redraw()
+
+
 func _draw() -> void:
+	if _overlay and _overlay.is_inside_tree():
+		_overlay.queue_redraw()  # everything is painted on the overlay
+		return
+	_paint(self)
+
+
+func _paint(ci: CanvasItem) -> void:
+	_ci = ci
 	var cs := float(cell_size)
 	for y in grid_size.y:
 		for x in grid_size.x:
@@ -586,9 +614,9 @@ func _draw() -> void:
 				var base := color_empty
 				if plot.state != FarmPlot.State.EMPTY:
 					base = color_watered if plot.watered else color_tilled
-				draw_rect(rect, base)
+				_ci.draw_rect(rect, base)
 			if soil_layer == null or show_grid_lines:
-				draw_rect(rect, color_grid_line, false, 1.0)
+				_ci.draw_rect(rect, color_grid_line, false, 1.0)
 			if plot.is_planted():
 				_draw_crop(plot, rect)
 			elif plot.has_tree() and objects_view == null:
@@ -597,7 +625,7 @@ func _draw() -> void:
 				_draw_obstacle(plot, rect)
 	if is_in_bounds(highlight_cell):
 		var hr := Rect2(Vector2(highlight_cell) * cs, Vector2(cs, cs)).grow(-0.5)
-		draw_rect(hr, color_highlight, false, 1.0)
+		_ci.draw_rect(hr, color_highlight, false, 1.0)
 
 
 func _draw_crop(plot: FarmPlot, rect: Rect2) -> void:
@@ -613,15 +641,15 @@ func _draw_crop(plot: FarmPlot, rect: Rect2) -> void:
 				rect.end.y - region.size.y)
 			# The tint only tells placeholder crops apart; ART's starter sheet is drawn as is.
 			var tint := Color.WHITE if crop.uses_starter_sheet() else crop.sprite_tint
-			draw_texture_rect_region(sheet, Rect2(pos.round(), region.size), region, tint)
+			_ci.draw_texture_rect_region(sheet, Rect2(pos.round(), region.size), region, tint)
 			return
 	var t := float(crop.get_stage(plot.growth_days, plot.regrow_cycle)) / float(CropData.STAGE_COUNT - 1)
 	var size := lerpf(4.0, cell_size - 4.0, t)
 	var col := color_seedling.lerp(crop.placeholder_color, t)
 	var r := Rect2(rect.get_center() - Vector2(size, size) * 0.5, Vector2(size, size))
-	draw_rect(r, col)
+	_ci.draw_rect(r, col)
 	if t >= 1.0:
-		draw_rect(r.grow(1.0), Color.WHITE, false, 1.0)
+		_ci.draw_rect(r.grow(1.0), Color.WHITE, false, 1.0)
 
 
 ## Tree drawing: the TreeData sheet when set, else placeholder rects whose size grows with the stage; a
@@ -634,26 +662,26 @@ func _draw_tree(tree: FarmTree, rect: Rect2) -> void:
 	if region.has_area():
 		# ART_NOTES anchor: frame bottom-center on the cell's bottom-center.
 		var pos := Vector2(rect.get_center().x - region.size.x * 0.5, rect.end.y - region.size.y)
-		draw_texture_rect_region(data.sprite_sheet, Rect2(pos.round(), region.size), region)
+		_ci.draw_texture_rect_region(data.sprite_sheet, Rect2(pos.round(), region.size), region)
 		return
 	var c := rect.get_center()
 	var bottom := rect.end.y
 	match tree.stage:
 		TreeData.Stage.SEED:
-			draw_rect(Rect2(c.x - 1.5, bottom - 5, 3, 3), data.color_trunk)
+			_ci.draw_rect(Rect2(c.x - 1.5, bottom - 5, 3, 3), data.color_trunk)
 		TreeData.Stage.SEEDLING:
-			draw_rect(Rect2(c.x - 0.5, bottom - 8, 1, 6), data.color_trunk)
-			draw_rect(Rect2(c.x - 3, bottom - 10, 6, 3), data.color_canopy)
+			_ci.draw_rect(Rect2(c.x - 0.5, bottom - 8, 1, 6), data.color_trunk)
+			_ci.draw_rect(Rect2(c.x - 3, bottom - 10, 6, 3), data.color_canopy)
 		TreeData.Stage.SAPLING:
-			draw_rect(Rect2(c.x - 1, bottom - 12, 2, 10), data.color_trunk)
-			draw_rect(Rect2(c.x - 5, bottom - 18, 10, 8), data.color_canopy)
+			_ci.draw_rect(Rect2(c.x - 1, bottom - 12, 2, 10), data.color_trunk)
+			_ci.draw_rect(Rect2(c.x - 5, bottom - 18, 10, 8), data.color_canopy)
 		TreeData.Stage.GROWN:
-			draw_rect(Rect2(c.x - 2, bottom - 14, 4, 12), data.color_trunk)
-			draw_rect(Rect2(c.x - 9, bottom - 34, 18, 22), data.color_canopy)
-			draw_rect(Rect2(c.x - 9, bottom - 34, 18, 22), data.color_canopy.darkened(0.3), false, 1.0)
+			_ci.draw_rect(Rect2(c.x - 2, bottom - 14, 4, 12), data.color_trunk)
+			_ci.draw_rect(Rect2(c.x - 9, bottom - 34, 18, 22), data.color_canopy)
+			_ci.draw_rect(Rect2(c.x - 9, bottom - 34, 18, 22), data.color_canopy.darkened(0.3), false, 1.0)
 		TreeData.Stage.STUMP:
-			draw_rect(Rect2(c.x - 4, bottom - 6, 8, 4), data.color_trunk)
-			draw_rect(Rect2(c.x - 4, bottom - 7, 8, 1), data.color_trunk.lightened(0.3))
+			_ci.draw_rect(Rect2(c.x - 4, bottom - 6, 8, 4), data.color_trunk)
+			_ci.draw_rect(Rect2(c.x - 4, bottom - 7, 8, 1), data.color_trunk.lightened(0.3))
 
 
 ## Placeholder obstacle drawing (no art yet).
@@ -666,17 +694,17 @@ func _draw_obstacle(plot: FarmPlot, rect: Rect2) -> void:
 	match data.look:
 		ObstacleData.Look.GRASS:
 			for i in 4:
-				draw_rect(Rect2(rect.position.x + 2 + i * 3.5, bottom - 7 - (i % 2) * 2, 2, 5 + (i % 2) * 2), data.color)
+				_ci.draw_rect(Rect2(rect.position.x + 2 + i * 3.5, bottom - 7 - (i % 2) * 2, 2, 5 + (i % 2) * 2), data.color)
 		ObstacleData.Look.WEED:
-			draw_rect(Rect2(c.x - 0.5, bottom - 10, 1, 8), data.color)
-			draw_rect(Rect2(c.x - 5, bottom - 9, 4, 3), data.color)
-			draw_rect(Rect2(c.x + 1, bottom - 11, 4, 3), data.color)
-			draw_rect(Rect2(c.x - 1, bottom - 13, 2, 2), Color(0.85, 0.75, 0.2))
+			_ci.draw_rect(Rect2(c.x - 0.5, bottom - 10, 1, 8), data.color)
+			_ci.draw_rect(Rect2(c.x - 5, bottom - 9, 4, 3), data.color)
+			_ci.draw_rect(Rect2(c.x + 1, bottom - 11, 4, 3), data.color)
+			_ci.draw_rect(Rect2(c.x - 1, bottom - 13, 2, 2), Color(0.85, 0.75, 0.2))
 		ObstacleData.Look.ROCK:
 			var r := Rect2(c.x - 5, bottom - 9, 10, 7)
-			draw_rect(r, data.color)
-			draw_rect(Rect2(r.position.x + 1, r.position.y, 6, 2), data.color.lightened(0.3))
-			draw_rect(r, data.color.darkened(0.4), false, 1.0)
+			_ci.draw_rect(r, data.color)
+			_ci.draw_rect(Rect2(r.position.x + 1, r.position.y, 6, 2), data.color.lightened(0.3))
+			_ci.draw_rect(r, data.color.darkened(0.4), false, 1.0)
 
 
 # --- Internals --------------------------------------------------------------

@@ -260,3 +260,21 @@ func _test_scene() -> void:
 	var spawn: Vector2i = grid.world_to_cell(bed.get_wake_position())
 	check(not grid.blocks_walking(spawn) and not L.is_forest(spawn), "scene: the bed's wake spot is clear")
 	check(house.get_node_or_null("Sprite") is BuildingSprite, "scene: the house uses ART's cabin")
+	# Regression (Tim: planted carrots never showed): crops must be painted on an
+	# overlay drawn after the soil layer, not on the y-sorted grid itself.
+	var kids := []
+	for i in grid.get_child_count(true):
+		kids.append(String(grid.get_child(i, true).name))
+	var soil_i := kids.find("SoilLayer")
+	var over_i := kids.find("CropOverlay")
+	check(soil_i >= 0 and over_i > soil_i, "scene: crops draw on an overlay above the soil (%s)" % [kids])
+	var overlay := grid.get_node_or_null("CropOverlay") as Node2D
+	check(overlay != null and not overlay.y_sort_enabled and overlay.visible, "scene: crop overlay is a plain visible layer")
+	var spot: Vector2i = L.starter_patch.position
+	grid.clear_objects(spot)
+	grid.till(spot)
+	grid.plant(spot, &"carrot")
+	grid.queue_redraw()
+	await process_frame
+	await process_frame
+	check(grid._ci == overlay, "scene: the planted seed is painted on the overlay")
