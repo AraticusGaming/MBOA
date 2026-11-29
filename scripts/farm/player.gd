@@ -378,17 +378,44 @@ func _harvest(cell: Vector2i) -> bool:
 	var inv: Inventory = player_state.inventory if player_state and player_state.get(&"inventory") else null
 	if inv != null and crop != null and not inv.can_add(crop.get_harvest_item_id(), crop.harvest_amount):
 		farm_grid.action_performed.emit(cell, &"inventory_full", false)
+		_pickup_text("Backpack full!", Color(1, 0.6, 0.5))
 		return false  # Stardew: can't harvest with a full inventory
 	if farm_grid.harvest(cell) == &"":
 		return false
 	if inv != null and crop != null:
-		inv.add(crop.get_harvest_item_id(), crop.harvest_amount)
+		var got := inv.add(crop.get_harvest_item_id(), crop.harvest_amount)
+		_pickup_text_for(crop.get_harvest_item_id(), got)
 	return true
+
+
+## "+1 Carrot" over the player's head when something goes in the backpack
+## (says "(backpack)" when it lands past the hotbar, so it isn't lost).
+func _pickup_text_for(id: StringName, amount: int) -> void:
+	if amount <= 0 or player_state == null:
+		return
+	var inv: Inventory = player_state.inventory
+	var item = player_state._items().get_item(id)
+	var label: String = item.display_name if item else String(id)
+	var on_bar := false
+	for i in mini(get_hotbar_size() - tools.size(), inv.size()):
+		var s = inv.get_slot(i)
+		if s and StringName(s.id) == id:
+			on_bar = true
+			break
+	_pickup_text("+%d %s%s" % [amount, label, "" if on_bar else " (backpack)"])
+
+
+func _pickup_text(text: String, color: Color = Color(1, 0.95, 0.7)) -> void:
+	if is_inside_tree() and get_parent():
+		FloatText.spawn(get_parent(), global_position + Vector2(0, -30), text, color)
 
 
 func _on_items_dropped(_cell: Vector2i, item_id: StringName, amount: int) -> void:
 	if player_state and player_state.get(&"inventory"):
-		player_state.add_item(item_id, amount)
+		var got: int = player_state.add_item(item_id, amount)
+		if got < amount:
+			_pickup_text("Backpack full!", Color(1, 0.6, 0.5))
+		_pickup_text_for(item_id, got)
 
 
 func _can_act() -> bool:

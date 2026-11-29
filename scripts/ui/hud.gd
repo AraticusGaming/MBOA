@@ -57,6 +57,7 @@ func _process(_delta: float) -> void:
 
 func _bind_player() -> void:
 	player = get_tree().get_first_node_in_group(&"player") as Player
+	_add_bag_button()
 	_build_tool_buttons()
 	_refresh()
 
@@ -66,6 +67,39 @@ func _make_slot_style(path: String) -> StyleBoxTexture:
 	sb.texture = load(path) as Texture2D
 	sb.set_content_margin_all(2.0)
 	return sb
+
+
+## Bag button after the hotbar: opens the backpack (InventoryUI, Tab / I).
+func _add_bag_button() -> void:
+	var bar := _tool_buttons.get_parent()
+	if bar == null or bar.has_node(^"Row"):
+		return
+	var row := HBoxContainer.new()
+	row.name = "Row"
+	row.add_theme_constant_override(&"separation", 3)
+	var keep_owner := _tool_buttons.owner
+	bar.remove_child(_tool_buttons)
+	bar.add_child(row)
+	row.add_child(_tool_buttons)
+	# Re-parenting drops the %ToolButtons unique name; give it back.
+	_tool_buttons.owner = keep_owner
+	_tool_buttons.unique_name_in_owner = true
+	if _slot_style == null:
+		_slot_style = _make_slot_style(SLOT_TEXTURE)
+		_slot_selected_style = _make_slot_style(SLOT_SELECTED_TEXTURE)
+	var bag := Button.new()
+	bag.name = "Bag"
+	bag.focus_mode = Control.FOCUS_NONE
+	bag.custom_minimum_size = Vector2(20, 20)
+	bag.icon = load("res://assets/ui/hud_bag.png")
+	bag.tooltip_text = "Backpack (Tab / I)"
+	for st in [&"normal", &"hover", &"pressed", &"focus"]:
+		bag.add_theme_stylebox_override(st, _slot_style)
+	bag.pressed.connect(func() -> void:
+		var ui := get_tree().get_first_node_in_group(&"inventory_ui")
+		if ui:
+			ui.toggle())
+	row.add_child(bag)
 
 
 ## One toggle button per hotbar slot (tools, then inventory slots): 20x20

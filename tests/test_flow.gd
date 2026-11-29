@@ -13,6 +13,8 @@ func _run_tests() -> void:
 	await _test_title()
 	await _test_menus()
 	await _test_swing()
+	_test_inventory_moves()
+	await _test_backpack_ui()
 	for n in _cleanup:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -186,3 +188,59 @@ func _test_swing() -> void:
 	for i in 30:
 		await physics_frame
 	check_eq(player.swing_left, 0.0, "the swing ends")
+
+
+func _test_inventory_moves() -> void:
+	var ps := _state()
+	var inv: Inventory = ps.inventory
+	ps.add_item(&"wood", 5)       # slot 0
+	ps.add_item(&"stone", 3)      # slot 1
+	ps.add_item(&"carrot", 4)     # slot 2
+	check(inv.move(2, 10), "move carrots into the backpack")
+	check(inv.get_slot(2) == null and inv.get_slot(10).id == &"carrot", "carrots now in slot 10")
+	check(inv.move(10, 0), "drop carrots on wood: they swap")
+	check_eq(inv.get_slot(0).id, &"carrot", "carrots on the hotbar")
+	check_eq(inv.get_slot(10).id, &"wood", "wood went to the backpack")
+	ps.add_item(&"carrot", 6)     # stacks onto slot 0
+	check(inv.move(0, 5, 5), "split 5 carrots off")
+	check(inv.get_slot(0).count == 5 and inv.get_slot(5).count == 5, "two stacks of 5")
+	check(inv.move(5, 0), "put them back: they stack")
+	check(inv.get_slot(0).count == 10 and inv.get_slot(5) == null, "one stack of 10")
+	ps.add_item(&"stone", 2)
+	inv.move(1, 20)
+	ps.add_item(&"potato", 1)
+	inv.sort(5)
+	check_eq(inv.get_slot(0).id, &"carrot", "sort keeps the hotbar slots")
+	var ids := []
+	for i in range(5, inv.size()):
+		if inv.get_slot(i):
+			ids.append(String(inv.get_slot(i).id))
+	check(ids == ["stone", "wood"], "sort stacks and orders the backpack (%s)" % [ids])
+	check_eq(inv.get_slot(1).id, &"potato", "the potato that landed on the hotbar stays there")
+	check_eq(inv.count(&"stone"), 5, "sorting loses nothing")
+
+
+func _test_backpack_ui() -> void:
+	var clock := root.get_node_or_null("Clock") as GameClock
+	var ps := _state()
+	for id in [&"wood", &"stone", &"carrot_seeds", &"potato", &"cabbage"]:
+		ps.add_item(id, 3)
+	ps.add_item(&"carrot", 7)  # slot 5: past the 5 hotbar item slots
+	var ui := InventoryUI.new()
+	ui.player_state = ps
+	root.add_child(ui)
+	_cleanup.append(ui)
+	await process_frame
+	ui.open()
+	check(ui.is_open() and clock.get_pause_reasons().has(&"inventory"), "backpack opens and stops time")
+	check_eq(ui._grid.get_child_count(), ps.inventory.size(), "every inventory slot is shown (%d)" % ps.inventory.size())
+	ui.click_slot(5)
+	ui.click_slot(0)
+	check_eq(ps.inventory.get_slot(0).id, &"carrot", "click carrots, click a hotbar slot: carrots in hand")
+	check_eq(ps.inventory.get_slot(5).id, &"wood", "the wood swapped into the backpack")
+	ui.click_slot(0, true)
+	ui.click_slot(12)
+	check(ps.inventory.get_slot(0).count == 3 and ps.inventory.get_slot(12).count == 4, "right-click picks up half")
+	ui.close()
+	check(not ui.is_open() and not clock.get_pause_reasons().has(&"inventory"), "backpack closes, time runs")
+	check(InputMap.has_action(&"inventory"), "Tab / I open the backpack")

@@ -118,6 +118,72 @@ func remove_from_slot(index: int, amount: int = 1) -> int:
 	return n
 
 
+## Moves slot `from` onto slot `to` (backpack screen): into an empty slot it
+## moves (all, or `amount`), onto the same item it stacks up to max_stack, onto
+## a different item the two swap. Returns true if anything changed.
+func move(from: int, to: int, amount: int = -1) -> bool:
+	if from == to or from < 0 or to < 0 or from >= slots.size() or to >= slots.size():
+		return false
+	var a = slots[from]
+	if a == null:
+		return false
+	var n: int = a.count if amount < 0 else clampi(amount, 1, a.count)
+	var b = slots[to]
+	if b == null:
+		var moved: Dictionary = a.duplicate()
+		moved.count = n
+		slots[to] = moved
+		a.count -= n
+		if a.count <= 0:
+			slots[from] = null
+	elif b.id == a.id and int(b.get("dry_days", 0)) == int(a.get("dry_days", 0)):
+		var item := catalog.get_item(StringName(a.id))
+		var room: int = (item.max_stack if item else 99) - int(b.count)
+		if room <= 0:
+			if amount >= 0:
+				return false
+			slots[from] = b
+			slots[to] = a
+		else:
+			var k := mini(room, n)
+			b.count += k
+			a.count -= k
+			if a.count <= 0:
+				slots[from] = null
+	else:
+		if amount >= 0 and n < a.count:
+			return false  # a partial stack can't swap with another item
+		slots[from] = b
+		slots[to] = a
+	changed.emit()
+	return true
+
+
+## Stacks matching items together and orders the slots by item id, keeping
+## the first `keep_first` slots (the hotbar) where they are.
+func sort(keep_first: int = 0) -> void:
+	var loose: Array = []
+	for i in range(keep_first, slots.size()):
+		if slots[i] != null:
+			loose.append(slots[i])
+		slots[i] = null
+	loose.sort_custom(func(x, y): return String(x.id) < String(y.id) if x.id != y.id else int(x.get("dry_days", 0)) < int(y.get("dry_days", 0)))
+	var merged: Array = []
+	for s in loose:
+		var item := catalog.get_item(StringName(s.id))
+		var cap: int = item.max_stack if item else 99
+		if not merged.is_empty() and merged[-1].id == s.id and int(merged[-1].get("dry_days", 0)) == int(s.get("dry_days", 0)) and merged[-1].count < cap:
+			var k := mini(cap - int(merged[-1].count), int(s.count))
+			merged[-1].count += k
+			s.count -= k
+		if s.count > 0:
+			merged.append(s)
+	for i in merged.size():
+		if keep_first + i < slots.size():
+			slots[keep_first + i] = merged[i]
+	changed.emit()
+
+
 func clear() -> void:
 	for i in slots.size():
 		slots[i] = null
