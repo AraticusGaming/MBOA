@@ -71,6 +71,8 @@ static func roll_rank(weights: Dictionary, r: RandomNumberGenerator) -> String:
 
 func pick_species() -> SpeciesData:
 	var pool := catalog.get_wild_in_biome(config.biome)
+	if not config.species_only.is_empty():
+		pool = pool.filter(func(sp): return sp.id in config.species_only)
 	if pool.is_empty():
 		return null
 	var total := 0.0

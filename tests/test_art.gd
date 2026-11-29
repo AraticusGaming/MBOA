@@ -100,8 +100,9 @@ func _test_woodland_art() -> void:
 	var room := (load("res://assets/backgrounds/woodland_room.png") as Texture2D).get_image()
 	check(not room.detect_alpha(), "woodland_room.png is opaque")
 	var cfg := load("res://resources/assessment/woodland.tres") as AssessmentConfig
-	check(cfg != null and Rect2(0, 0, 640, 360).encloses(cfg.room_rect),
-		"room_rect fits inside the 640x360 background")
+	var lay := load("res://resources/biomes/woodland_training.tres") as BiomeLayout
+	check(cfg != null and lay != null and Rect2(Vector2.ZERO, Vector2(lay.get_size() * 16)).encloses(cfg.room_rect),
+		"room_rect fits inside the training-ground map")
 
 
 func _alpha_binary(img: Image) -> bool:

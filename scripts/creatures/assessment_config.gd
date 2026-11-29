@@ -17,6 +17,12 @@ extends Resource
 ## Species weights by id (empty = every wild species of the biome equally).
 ## PLACEHOLDER.
 @export var species_weights: Dictionary = {}
+## Only these species appear (ids). Empty = every wild species of the biome.
+## Tim: the Woodland training ground is Cinderkins for now.
+@export var species_only: Array[StringName] = []
+## Show ranks over wild creatures and in catch messages. Tim ruling: hidden in
+## the wild; a monster's rank is only seen once it is in the barn.
+@export var show_ranks: bool = false
 
 @export_group("Placeholders")
 ## Creatures in the room at the start. PLACEHOLDER.
@@ -54,3 +60,4 @@ extends Resource
 @export var first_monster_joins_party: bool = false
 ## Clock is paused inside the Assessment room. PLACEHOLDER.
 @export var pause_clock: bool = true
+## (pause_clock stops time with GameClock.freeze(), which does not stop the player.)

@@ -53,6 +53,7 @@ var time_scale: float = 1.0
 
 var _midnight_fired := false
 var _pass_out_fired := false
+var _freeze_reasons: Dictionary = {}
 var _pause_reasons: Dictionary = {}
 var _last_minute: int = -1
 var _last_hour: int = -1
@@ -65,7 +66,7 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	if is_paused() or is_sleeping:
+	if is_paused() or is_frozen() or is_sleeping:
 		return
 	advance_minutes(delta * get_minutes_per_real_second())
 
@@ -129,10 +130,30 @@ func resume(reason: StringName = &"default") -> void:
 		paused_changed.emit(false)
 
 
-## Drops every pause reason (title screen -> game).
+## Stops time without pausing the game: the player can still move and act
+## (the Assessment / training area). Unlike pause(), nothing that checks
+## is_paused() is blocked.
+func freeze(reason: StringName = &"default") -> void:
+	_freeze_reasons[reason] = int(_freeze_reasons.get(reason, 0)) + 1
+
+
+func unfreeze(reason: StringName = &"default") -> void:
+	if not _freeze_reasons.has(reason):
+		return
+	_freeze_reasons[reason] -= 1
+	if _freeze_reasons[reason] <= 0:
+		_freeze_reasons.erase(reason)
+
+
+func is_frozen() -> bool:
+	return not _freeze_reasons.is_empty()
+
+
+## Drops every pause and freeze reason (title screen -> game).
 func clear_pauses() -> void:
 	var was := is_paused()
 	_pause_reasons.clear()
+	_freeze_reasons.clear()
 	if was:
 		paused_changed.emit(false)
 

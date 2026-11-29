@@ -249,8 +249,24 @@ func _test_room_flow() -> void:
 	check(player.get_parent() == room, "player moved into the room")
 	check(player.farm_grid == null, "no farm grid in the room")
 	check(not farm.visible and farm.process_mode == Node.PROCESS_MODE_DISABLED, "farm hidden and paused")
-	check(root.get_node("Clock").is_paused(), "clock paused in the room (placeholder)")
+	var clk := root.get_node("Clock") as GameClock
+	check(clk.is_frozen() and not clk.is_paused(), "time stands still in the room, but the player can move")
 	await process_frame
+	# Tim: he could walk in but not move. The player must be able to walk here.
+	var p0 := player.global_position
+	Input.action_press(&"move_right")
+	for i in 20:
+		await physics_frame
+	Input.action_release(&"move_right")
+	check(player.global_position.x > p0.x + 10.0, "the player can walk in the training ground")
+	check(room.camera != null and room.camera.is_current(), "the room's camera follows the player")
+	check(room.get_room_size() == Vector2(1024, 640), "training ground is the 64x40 forest map")
+	var only_cinder := true
+	for c in room.session.creatures:
+		if (c.monster as Monster).species_id != &"cinderkin":
+			only_cinder = false
+	check(only_cinder and room.session.creatures.size() >= 6, "the training ground is full of Cinderkins")
+	check(not room.config.show_ranks, "ranks are hidden in the wild (seen in the barn)")
 	# Interact places a trap in front of the player.
 	player.global_position = Vector2(320, 200)
 	player.facing = Vector2i.DOWN
@@ -262,7 +278,7 @@ func _test_room_flow() -> void:
 	check(player.get_parent() == farm and player.farm_grid == grid, "back on the farm")
 	check_eq(player.global_position, home_pos, "player back at the door")
 	check(farm.visible and farm.process_mode == Node.PROCESS_MODE_INHERIT, "farm restored")
-	check(not root.get_node("Clock").is_paused(), "clock resumed")
+	check(not root.get_node("Clock").is_frozen(), "time runs again")
 	check(not ps.assessment_done, "leaving without a monster doesn't finish")
 	# Enter again, catch, keep.
 	door.use(player)

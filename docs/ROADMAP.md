@@ -66,6 +66,7 @@ Test creature: the Cinderkin (`docs/creatures/cinderkin.md`). Slice simplificati
 
 ## Biomes in the game (branch feature/forest-biome)
 - [x] `BiomeMap` paints any biome built with ART's season-sheet layout (`docs/art/FOREST_BIOME.md`): packed-earth ground period, 47-tile grass blob with A-D edge variants, shade overlay, macro corners, trees and scattered props (y-sorted with the player, solid trunks/rocks), multiply tree shadows (`resources/shaders/multiply_mask.gdshader`), season swap from the clock (Cody)
+- [x] Woodland training ground (Assessment behind the farm portal) rebuilt as a 64×40 forest clearing (`resources/biomes/woodland_training.tres` from `tools/art/build_woodland_training.py`): tree ring, winding paths, groves, following camera; Cinderkins only; ranks hidden in the wild (seen in the barn); time freezes without locking the player (fix: player couldn't move)
 - [x] Woodland Assessment room uses the forest biome (`resources/biomes/woodland_forest.tres`: hand-drawn grass/path map, placed trees, seeded props) (Cody)
 - [x] Grassland biome sheets (ART, merged): meadow, tall grass, pond, apple tree and calm props, four seasons (`docs/art/GRASSLAND_BIOME.md`)
 - [ ] Creature sprites for moss_bun, blue_jay, bramble_cub in the room (still coloured boxes); exit stone art

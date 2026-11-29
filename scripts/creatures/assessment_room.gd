@@ -1,9 +1,13 @@
 class_name AssessmentRoom
 extends Node2D
-## The Assessment Biome room (GDD opening step 3; Slice 2: Woodland only).
-## Placeholder art: colored rects. The player walks in, presses interact (or
+## The Assessment Biome room (GDD opening step 3; Slice 2: Woodland only), the
+## Woodland training ground behind the farm portal: a 64x40 forest clearing
+## (resources/biomes/woodland_training.tres, built by
+## tools/art/build_woodland_training.py) with a camera that follows the player.
+## The player walks in, presses interact (or
 ## clicks/taps within reach) to set one of Angie's 5 baited traps; creatures
-## wander and show their rank; a lured creature is caught (trap shakes) or
+## wander (ranks hidden unless config.show_ranks; Tim: ranks are only seen in
+## the barn); a lured creature is caught (trap shakes) or
 ## knocks the trap over. Captured monsters can be kept (ends the Assessment)
 ## or released. The chosen monster sets the farm's starting biome
 ## (PlayerState.complete_assessment). The exit stone returns to the farm
@@ -47,6 +51,7 @@ var _exit: Area2D
 var _time: float = 0.0
 var _trees: Array[Vector2] = []
 var biome: BiomeMap
+var camera: Camera2D
 
 
 func _ready() -> void:
@@ -78,9 +83,35 @@ func _ready() -> void:
 		for i in 9:
 			_trees.append(Vector2(deco.randf_range(40, 600), deco.randf_range(70, 330)))
 	_build_exit()
+	_build_camera()
 	_build_ui()
 	_refresh_ui()
 
+
+## Room size in px (the biome map, or the old 640x360 placeholder room).
+func get_room_size() -> Vector2:
+	if biome_layout:
+		return Vector2(biome_layout.get_size() * BiomeMap.TILE)
+	return Vector2(640, 360)
+
+
+## Follows the player, clamped to the room (the farm's camera is off while
+## the farm is hidden).
+func _build_camera() -> void:
+	camera = Camera2D.new()
+	camera.name = "RoomCamera"
+	var sz := get_room_size()
+	camera.limit_left = 0
+	camera.limit_top = 0
+	camera.limit_right = int(sz.x)
+	camera.limit_bottom = int(sz.y)
+	camera.position = spawn_position
+	add_child(camera)
+
+
+func _physics_process(_delta: float) -> void:
+	if camera and player and player.get_parent() == self:
+		camera.global_position = player.global_position.round()
 
 ## Moves `p` (the Player) in from `farm` and hides the farm.
 func enter(p: Node2D, farm: Node2D = null) -> void:
@@ -97,15 +128,21 @@ func enter(p: Node2D, farm: Node2D = null) -> void:
 			player.set_farm_grid(null)
 			player.clear_interactables()
 			_old_bounds = player.world_bounds
-			player.world_bounds = config.room_rect.grow(8.0)
+			var sz := get_room_size()
+			player.world_bounds = Rect2(Vector2(24, 48), sz - Vector2(48, 64)) if biome_layout \
+				else config.room_rect.grow(8.0)
 			player.interact_fallback = _on_player_interact
 		if _old_parent:
 			player.reparent(self)
 		else:
 			add_child(player)
 		player.global_position = spawn_position
+	if camera:
+		camera.global_position = spawn_position
+		camera.make_current()
+	# Time stands still in here, but the player can move (freeze, not pause).
 	if clock and config.pause_clock:
-		clock.pause(PAUSE_REASON)
+		clock.freeze(PAUSE_REASON)
 
 
 ## Returns to the farm. If a monster was chosen it becomes the player's
@@ -115,7 +152,7 @@ func leave() -> void:
 	if chosen and player_state and player_state.has_method(&"complete_assessment"):
 		player_state.complete_assessment(chosen, config.first_monster_joins_party)
 	if clock and config.pause_clock:
-		clock.resume(PAUSE_REASON)
+		clock.unfreeze(PAUSE_REASON)
 	if player:
 		if player.has_method(&"set_farm_grid"):
 			player.interact_fallback = Callable()
@@ -129,6 +166,10 @@ func leave() -> void:
 	if _farm:
 		_farm.visible = true
 		_farm.process_mode = Node.PROCESS_MODE_INHERIT
+		var fc := _farm.get_node_or_null(^"Camera") as Camera2D
+		if fc:
+			fc.enabled = true
+			fc.make_current()
 	exited.emit(chosen)
 	queue_free()
 
@@ -186,7 +227,10 @@ func _on_player_interact(p: Node) -> bool:
 
 
 func _on_trap_caught(_i: int, m: Monster) -> void:
-	_message.text = "Caught a %s-rank %s!" % [m.get_rank(), m.get_display_name()]
+	if config.show_ranks:
+		_message.text = "Caught a %s-rank %s!" % [m.get_rank(), m.get_display_name()]
+	else:
+		_message.text = "Caught a %s!" % m.get_display_name()
 	_refresh_ui()
 
 
@@ -232,8 +276,9 @@ func _draw() -> void:
 		else:
 			draw_rect(Rect2(p + Vector2(-6, -10), Vector2(12, 10)), col)
 			draw_rect(Rect2(p + Vector2(-6, -10), Vector2(12, 10)), col.darkened(0.5), false, 1.0)
-		var rank := m.get_rank()
-		draw_string(font, p + Vector2(-4, label_y), rank, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, _rank_color(rank))
+		if config.show_ranks:
+			var rank := m.get_rank()
+			draw_string(font, p + Vector2(-4, label_y), rank, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, _rank_color(rank))
 	draw_rect(Rect2(exit_position + Vector2(-10, -14), Vector2(20, 18)), Color(0.55, 0.55, 0.65))
 	draw_string(font, exit_position + Vector2(-12, -17), "Exit", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
 
@@ -315,7 +360,7 @@ func _build_ui() -> void:
 	v.add_child(_status)
 	_message = Label.new()
 	_message.add_theme_font_size_override(&"font_size", 10)
-	_message.text = "Angie: Set a trap near the creature you want. Ranks show above each one."
+	_message.text = "Angie: Set a trap near the creature you want." + (" Ranks show above each one." if config.show_ranks else "")
 	v.add_child(_message)
 	var side := PanelContainer.new()
 	side.name = "Captures"
@@ -345,7 +390,8 @@ func _refresh_ui() -> void:
 		var m: Monster = session.captures[i]
 		var row := HBoxContainer.new()
 		var l := Label.new()
-		l.text = "%s %s (%s)" % [m.get_rank(), m.get_display_name(), m.get_gender_name()[0]]
+		l.text = ("%s %s (%s)" % [m.get_rank(), m.get_display_name(), m.get_gender_name()[0]]) if config.show_ranks \
+			else "%s (%s)" % [m.get_display_name(), m.get_gender_name()[0]]
 		l.add_theme_font_size_override(&"font_size", 9)
 		row.add_child(l)
 		row.add_child(_button("Keep", keep.bind(i)))
