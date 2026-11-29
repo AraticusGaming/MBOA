@@ -181,7 +181,7 @@ func _step_walker(w: Node2D, delta: float) -> void:
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var home := get_home()
-	if kind == Kind.BARN:
+	if kind == Kind.BARN and not has_node(^"Sprite"):
 		# Placeholder barn: walls, roof, door at `gate`.
 		draw_rect(Rect2(area.position + Vector2(0, 16), area.size - Vector2(0, 16)), color_wall)
 		draw_colored_polygon(PackedVector2Array([area.position + Vector2(-4, 18), area.position + Vector2(area.size.x * 0.5, 0),

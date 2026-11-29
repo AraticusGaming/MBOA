@@ -1,0 +1,99 @@
+{
+ "farm_debris_{season}.png": {
+  "weed_a": [
+   0,
+   0,
+   16,
+   24
+  ],
+  "weed_b": [
+   16,
+   0,
+   16,
+   24
+  ],
+  "weed_c": [
+   32,
+   0,
+   16,
+   24
+  ],
+  "tuft_a": [
+   48,
+   0,
+   16,
+   24
+  ],
+  "tuft_b": [
+   64,
+   0,
+   16,
+   24
+  ],
+  "bush": [
+   80,
+   0,
+   16,
+   24
+  ],
+  "shrub_a": [
+   96,
+   0,
+   16,
+   24
+  ],
+  "shrub_b": [
+   112,
+   0,
+   16,
+   24
+  ],
+  "rock_small": [
+   128,
+   0,
+   16,
+   24
+  ],
+  "rock_large": [
+   144,
+   0,
+   16,
+   24
+  ],
+  "stump": [
+   160,
+   0,
+   16,
+   24
+  ],
+  "log": [
+   176,
+   0,
+   16,
+   24
+  ]
+ },
+ "anchor": [
+  8,
+  24
+ ],
+ "blocks": {
+  "weed_a": false,
+  "weed_b": false,
+  "weed_c": false,
+  "tuft_a": false,
+  "tuft_b": false,
+  "bush": true,
+  "shrub_a": true,
+  "shrub_b": true,
+  "rock_small": true,
+  "rock_large": true,
+  "stump": true,
+  "log": true
+ },
+ "footprint_tiles": [
+  1,
+  1
+ ],
+ "note": "tools/art/build_farm_props.py; one-cell debris, bottom-centre anchor; tuft_a/tuft_b/rock_small reuse ART's grassland tall_grass/tall_grass_seed/stones"
+}

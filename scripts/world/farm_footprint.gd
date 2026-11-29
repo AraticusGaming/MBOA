@@ -51,6 +51,8 @@ func get_door_position() -> Vector2:
 
 
 func _draw() -> void:
+	if has_node(^"Sprite"):
+		return  # BuildingSprite art replaces the placeholder
 	var roof_h := minf(area.size.y * 0.45, 40.0)
 	draw_rect(area, color_wall)
 	draw_rect(Rect2(area.position, Vector2(area.size.x, roof_h)), color_roof)

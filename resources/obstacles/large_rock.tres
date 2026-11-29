@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ObstacleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/farm/obstacle_data.gd" id="1_obs"]
+
+[resource]
+script = ExtResource("1_obs")
+id = &"large_rock"
+display_name = "Large rock"
+tool_kind = 2
+hits = 4
+drop_item_id = &"stone"
+drop_amount = 3
+blocks = true
+regrows = false
+frames = PackedStringArray("rock_large")
+look = 2
+color = Color(0.5, 0.5, 0.52, 1)

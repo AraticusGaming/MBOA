@@ -82,11 +82,12 @@ func _test_farm_pens() -> void:
 	decor.rebuild()
 	var tile := func(n: MonsterPen, local: Vector2) -> Vector2i:
 		return Vector2i((n.position + local) / 16.0)
-	check(decor.fences.has(tile.call(hab, Vector2(0, 0))) and decor.fences.has(tile.call(pasture, Vector2(0, 0))),
-		"habitat and pasture are fenced")
-	check(not decor.fences.has(tile.call(hab, hab.gate + Vector2(0, 4))), "habitat gate is open")
+	check(not hab.visible, "the Woodland pen is hidden on the open farm (habitats on hold)")
+	check(decor.fences.has(tile.call(pasture, Vector2(0, 0))), "the pasture is pre-fenced")
 	check(not decor.fences.has(tile.call(pasture, pasture.gate)), "pasture gate is open")
-	check(decor.paths.has(tile.call(barn, barn.gate)), "a path leads to the barn door")
+	var grid := farm.get_node("FarmGrid") as FarmGrid
+	check(grid.layout != null and grid.layout.is_road(tile.call(barn, barn.gate + Vector2(0, 8))),
+		"a road spur leads to the barn door")
 
 
 func _test_care_ui() -> void:

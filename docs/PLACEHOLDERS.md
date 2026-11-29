@@ -22,6 +22,11 @@ Rulings from Ledan (Stardew-style), awaiting the user's confirmation, are marked
 | Pass-out reputation hit (DECISIONS: ~1-3%) | 0.02, inactive until reputation exists | `pass_out_config.tres` `reputation_penalty` |
 
 ## Farm clearing and trees
+
+- **Open farm debris (FARM_REBUILD):** every number in `resources/farm/debris_config.tres` and the eight `resources/obstacles/{weed,tall_grass,small_rock,large_rock,stump,log,bush,shrub}.tres` is a starting value. Field trees start at 3% of eligible dirt (the plan said 1.5%; Tim wanted trees spread over the field). Tim ruling (Stardew setup): debris and trees grow right up to the house; the plan's home clearing and starter patch are no longer kept clear (`clear_home_clearing` / `clear_starter_patch` in the config), only a 1-tile ring round buildings, the door paths, roads and the lane.
+- **Chop feedback is code-only:** no drawn chop or fall frames. Hits shake and flash the sprite; a felled tree's grown frame tips over away from the player and fades, leaving the stump (`FarmObjects`).
+- **Save reset:** saves from before the open farm (v1) keep the clock, coins, inventory and monsters, but the old 12x8 farm is dropped and a new open farm is generated.
+- **Bed:** the house has no interior yet, so the (hidden) bed sits on the cabin's door; sleeping = using the door.
 | Item | Value | Where |
 |------|-------|-------|
 | Sickle clears grass and weeds (rule confirmed; hits are placeholders) | 1 hit each | `resources/obstacles/grass.tres`, `weed.tres` |
@@ -34,6 +39,10 @@ Rulings from Ledan (Stardew-style), awaiting the user's confirmation, are marked
 | Stone item | dropped by rocks | `resources/obstacles/rock.tres` `drop_item_id` |
 
 ## Crops
+
+- **Prices (Tim ruling 2026-11-28, tune after playtest):** carrot seeds 20 / sells 35 / 4 days; potato 50 / 80 / 6; cabbage 80 / 150 / 9; strawberry 100 / 60 / 8, regrows every 4; waxweed starter 40, wet waxweed 60, dried 70. Seeds sell back at half price.
+- **Shipping bin:** pays the item's sell price overnight (same as the counter). Using it with a tool selected takes the last stack back (Stardew undo). The shop counter still buys too until it is removed.
+- **Saving (Tim ruling, Stardew rule):** the game saves only when a new day starts after sleeping (or passing out), plus once when a new game starts. No manual save; quitting mid-day loses that day's progress. Debug F5 still saves.
 The starter set is a user ruling: exactly five crops (Waxweed, Carrot, Strawberry, Potato, Cabbage), each with four stages (seed, sprout, growing, ripe). Seasons, days per stage, prices and regrow days below are **not GDD, placeholder** unless a DECISIONS ruling is noted.
 
 | Item | Value | Where |

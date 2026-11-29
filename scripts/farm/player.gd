@@ -40,6 +40,9 @@ const MAX_HOTBAR_KEYS := 9
 ## Max cell distance (Chebyshev) for tap/click actions.
 @export var tap_reach_cells: int = 1
 
+## Tool swing (code-only, no drawn swing frames yet): seconds per swing, and
+## how long the player stands still while swinging.
+@export var swing_time: float = 0.22
 ## Sprite tint while tired (PLACEHOLDER feedback until there is tired art).
 @export var tired_sprite_tint: Color = Color(0.82, 0.82, 1.0)
 
@@ -72,6 +75,10 @@ var _nearby: Array[Node] = []
 ## Assessment room places a trap). Called with the player; returns true if
 ## it handled the press.
 var interact_fallback: Callable
+## Seconds left in the current tool swing (movement and new actions wait).
+var swing_left: float = 0.0
+var _swing_sprite: Sprite2D
+var _swing_tween: Tween
 
 const DIRECTION_NAMES := {
 	Vector2i.DOWN: "down",
@@ -98,9 +105,10 @@ func _ready() -> void:
 	set_farm_grid(farm_grid)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	swing_left = maxf(swing_left - delta, 0.0)
 	var dir := Vector2.ZERO
-	if _can_act():
+	if _can_act() and swing_left <= 0.0:
 		dir = _read_direction()
 	if dir != Vector2.ZERO:
 		facing = Vector2i(dir)
@@ -118,6 +126,8 @@ func _physics_process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _can_act():
 		return
+	if swing_left > 0.0 and (event.is_action_pressed(&"interact") or event is InputEventMouseButton):
+		return  # finish the current swing first
 	if event.is_action_pressed(&"interact"):
 		interact()
 		return
@@ -286,7 +296,51 @@ func act_on_cell(cell: Vector2i) -> bool:
 	if tool.is_tool and player_state and not player_state.spend_stamina(tool.stamina_cost):
 		farm_grid.action_performed.emit(cell, &"exhausted", false)
 		return false
+	play_swing(tool)
 	return farm_grid.use_tool(cell, tool)
+
+
+## Code-only tool animation: the tool's icon sweeps an arc in front of the
+## player (the watering can tips instead) and the body leans into it.
+func play_swing(tool: ToolData) -> void:
+	swing_left = swing_time
+	if not is_inside_tree():
+		return
+	if _swing_tween and _swing_tween.is_valid():
+		_swing_tween.kill()
+	if _swing_sprite == null:
+		_swing_sprite = Sprite2D.new()
+		_swing_sprite.name = "ToolSwing"
+		_swing_sprite.offset = Vector2(0, -7)  # handle at the pivot, head away from the hand
+		add_child(_swing_sprite)
+	var f := Vector2(facing)
+	_swing_sprite.texture = tool.icon if tool else null
+	_swing_sprite.visible = _swing_sprite.texture != null
+	_swing_sprite.position = Vector2(0, -11) + f * Vector2(5, 4)
+	_swing_sprite.show_behind_parent = facing == Vector2i.UP
+	_swing_sprite.flip_h = facing == Vector2i.LEFT
+	_swing_sprite.modulate.a = 1.0
+	# Angle that points the tool's head along `facing` (the icon's head is up).
+	var aim := f.angle() + PI * 0.5
+	var side := -1.0 if facing == Vector2i.LEFT else 1.0
+	var from := aim - 1.5 * side
+	var to := aim + 0.35 * side
+	var hold := 0.05
+	if tool and tool.kind == ToolData.Kind.WATERING_CAN:
+		from = aim - 0.3 * side
+		to = aim + 0.7 * side
+		hold = 0.12
+	_swing_sprite.rotation = from
+	_swing_tween = create_tween()
+	_swing_tween.tween_property(_swing_sprite, "rotation", to, swing_time * 0.6) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_swing_tween.tween_interval(hold)
+	_swing_tween.tween_property(_swing_sprite, "modulate:a", 0.0, swing_time * 0.3)
+	if sprite:
+		var base := Vector2.ZERO
+		var lean := create_tween()
+		lean.tween_property(sprite, "position", base + f * 2.0, swing_time * 0.5)
+		lean.tween_property(sprite, "position", base, swing_time * 0.5)
 
 
 ## Called by interactables (Area2D) when the player enters/leaves them. The

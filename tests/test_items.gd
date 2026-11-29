@@ -190,10 +190,10 @@ func _test_shop_ui() -> void:
 	check(clock.is_paused(), "clock paused while shopping")
 	check(ui.buy(ItemCatalog.get_default().get_item(&"carrot_seeds"), 5), "UI buy x5")
 	check_eq(ps.inventory.count(&"carrot_seeds"), 5, "bought seeds in inventory")
-	check_eq(ps.coins, 200 - 5 * 30, "UI buy cost (30c placeholder)")
+	check_eq(ps.coins, 200 - 5 * 20, "UI buy cost (20c placeholder)")
 	var carrot_slot := 0
-	check_eq(ui.sell(carrot_slot, 999), 2 * 45, "UI sell all carrots (45c placeholder)")
-	check_eq(ps.coins, 50 + 90, "Coins after selling")
+	check_eq(ui.sell(carrot_slot, 999), 2 * 35, "UI sell all carrots (35c placeholder)")
+	check_eq(ps.coins, 100 + 70, "Coins after selling")
 	ui.close()
 	check(not ui.is_open() and not clock.is_paused(), "close resumes the clock")
 	# The farm counter opens the UI (group lookup).

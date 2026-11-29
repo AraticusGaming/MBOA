@@ -43,13 +43,14 @@ func _tbox(t: Array) -> Rect2:
 
 
 func _test_spec(spec: Dictionary) -> void:
-	check_eq(spec.size, Vector2(1280, 768), "spec: map size from the baked json (80x48 farm)")
-	check(spec.forest.size() > 100 and spec.pond.size() > 0 and spec.tall.size() > 0 and spec.roads.size() > 100,
-		"spec: forest, pond, tall grass and roads/plot read from the map")
+	check_eq(spec.size, Vector2(1280, 1024), "spec: map size from the baked json (80x64 open farm)")
+	check(spec.forest.size() > 100 and spec.pond.size() > 0 and spec.roads.size() > 100,
+		"spec: forest, pond and roads/dirt read from the map (no baked tall grass on the open farm)")
 	check(spec.keep.size() >= 8 and spec.goals.size() >= 8 and spec.has("spawn"),
 		"spec: buildings, fences, plot, doors and spawn picked up from the farm scene")
 	check(spec.solid.size() >= 5, "spec: house / bin / barn / nursery walls, pond water and fixed trees are static blockers")
-	check(spec.boost.size() == 3, "spec: the three locked zones are overgrowth areas")
+	check(spec.boost.is_empty(), "spec: no locked zones on the open farm")
+	check(spec.field.size() > 2500, "spec: the tillable dirt field is excluded from scenery (FarmGrid debris land)")
 
 
 func _test_determinism(spec: Dictionary) -> void:
@@ -197,7 +198,7 @@ func _test_reachability(spec: Dictionary) -> void:
 	var walled := spec.duplicate()
 	var wall_trees: Array = []
 	for x in range(8, int(spec.size.x) - 8, 6):
-		wall_trees.append(["tree_pine", x, 200])
+		wall_trees.append(["tree_pine", x, 600])
 	var wall_seen := _reach(spec, wall_trees, [])
 	var cut := 0
 	for g in spec.goals:
@@ -328,7 +329,7 @@ func _test_scene(farm: Node, t: BakedBiomeMap) -> void:
 	check_eq(t.scatter.get("seed"), 12345, "scene: Terrain used the exported seed")
 	check(t.scatter.trees == direct.trees and t.scatter.props == direct.props, "scene: painted layout equals FarmScatter for that seed")
 	var fixed: int = t.data.trees.size()
-	check_eq(fixed, 6, "scene: the plan's six farm trees are fixed (json)")
+	check_eq(fixed, 0, "scene: the open farm bakes no fixed trees (field trees are debris objects)")
 	var trees := t.placed.filter(func(p): return String(p.kind).begins_with("tree_"))
 	check_eq(trees.size(), direct.trees.size() + fixed, "scene: every generated tree is placed")
 	check_eq(t.placed.size(), direct.trees.size() + direct.props.size() + fixed, "scene: every generated prop is placed")
@@ -337,11 +338,11 @@ func _test_scene(farm: Node, t: BakedBiomeMap) -> void:
 	check(t.props.y_sort_enabled and farm.y_sort_enabled, "scene: Y-sort still on")
 	check(t.data.props.is_empty(), "scene: no hand-placed props in the json")
 	var cam := farm.get_node_or_null("Camera") as Camera2D
-	check(cam != null and cam.limit_left == 0 and cam.limit_top == 0 and cam.limit_right == 1280 and cam.limit_bottom == 768,
-		"scene: camera limits are the whole 80x48 map")
+	check(cam != null and cam.limit_left == 0 and cam.limit_top == 0 and cam.limit_right == 1280 and cam.limit_bottom == 1024,
+		"scene: camera limits are the whole 80x64 map")
 	var pl := farm.get_node("Player") as Player
-	check(Rect2(0, 0, 1280, 768).encloses(pl.world_bounds) and pl.world_bounds.size.x > 1200 and pl.world_bounds.size.y > 700,
-		"scene: player bounds cover the 80x48 farm")
+	check(Rect2(0, 0, 1280, 1024).encloses(pl.world_bounds) and pl.world_bounds.size.x > 1200 and pl.world_bounds.size.y > 950,
+		"scene: player bounds cover the 80x64 farm")
 	farm.visible = false
 	check(cam != null and not cam.enabled, "scene: camera switches off while the farm is hidden (Assessment room)")
 	farm.visible = true
@@ -374,7 +375,7 @@ func _test_save(farm: Node, t: BakedBiomeMap) -> void:
 	var d := t.to_dict()
 	check(d.seed == 12345 and d.trees.size() > 0, "save: to_dict has the seed and the layout")
 	var data: Dictionary = sm.build_save_data(null, null, null, t)
-	check(data.has("farm_scatter") and data.version == 1, "save: SaveManager stores it under farm_scatter (version unchanged)")
+	check(data.has("farm_scatter") and data.version == SaveManagerScript.SAVE_VERSION and d.layout_version == 2, "save: SaveManager stores it under farm_scatter with the layout version")
 	check(not sm.build_save_data(null, null, null).has("farm_scatter"), "save: 3-argument callers are unaffected")
 	var parsed = JSON.parse_string(JSON.stringify(data))
 	var farm2 := await _make_farm(1, 555)

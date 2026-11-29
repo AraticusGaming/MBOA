@@ -9,8 +9,12 @@ extends Resource
 ## the sickle clears grass and weeds, the pickaxe breaks rocks. Every value in
 ## the obstacle .tres files is a placeholder.
 
-## Placeholder drawing style (no obstacle art yet).
+## Placeholder drawing style (used when there is no art frame).
 enum Look { GRASS, WEED, ROCK }
+
+## ART debris sheet (docs/FARM_REBUILD.md): one 16x24 frame per cell, four seasons.
+const DEBRIS_SHEET := "res://assets/sprites/farm_debris_%s.png"
+const DEBRIS_JSON := "res://assets/sprites/farm_debris.json"
 
 @export var id: StringName = &""
 @export var display_name: String = ""
@@ -21,6 +25,15 @@ enum Look { GRASS, WEED, ROCK }
 ## Item dropped when cleared (&"" = nothing) and how many. Placeholder.
 @export var drop_item_id: StringName = &""
 @export_range(0, 99) var drop_amount: int = 0
+## Blocks walking (rocks, stumps, logs, bushes, shrubs). Weeds and tufts don't.
+@export var blocks: bool = false
+## Grows back on its own (debris regrowth, see DebrisConfig).
+@export var regrows: bool = false
+
+@export_group("Art")
+## Frame names in assets/sprites/farm_debris.json; a cell picks one of them
+## (stable per cell). Empty = placeholder drawing.
+@export var frames: PackedStringArray = PackedStringArray()
 
 @export_group("Placeholder art")
 @export var look: Look = Look.GRASS
@@ -30,3 +43,10 @@ enum Look { GRASS, WEED, ROCK }
 ## True if `tool` can clear this obstacle.
 func is_cleared_by(tool: ToolData) -> bool:
 	return tool != null and tool.kind == tool_kind
+
+
+## Frame name for `cell` (stable variant pick), or "" without art.
+func get_frame_name(cell: Vector2i) -> String:
+	if frames.is_empty():
+		return ""
+	return frames[absi(cell.x * 73856093 ^ cell.y * 19349663) % frames.size()]

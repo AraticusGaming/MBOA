@@ -167,12 +167,13 @@ func _test_farm_terrain() -> void:
 		return
 	check(farm.y_sort_enabled and t.y_sort_enabled, "farm y-sorts the player with trees")
 	var size: Array = t.data.size
-	check(int(size[0]) == 80 and int(size[1]) == 48, "farm map is 80x48 tiles (docs/FARM_REBUILD.md)")
+	check(int(size[0]) == 80 and int(size[1]) == 64, "farm map is 80x64 tiles (docs/FARM_REBUILD.md, open farm)")
 	check_eq(t.layers["ground"].get_used_cells().size(), int(size[0]) * int(size[1]), "dirt period under every cell")
 	check(t.layers["meadow"].get_used_cells().size() > 300, "meadow painted")
 	check(t.layers["blend"].get_used_cells().size() > 0 and t.layers["forest"].get_used_cells().size() > 0,
 		"forest border with the meadow blend ring")
-	check(t.layers["pond"].get_used_cells().size() > 0 and t.layers["tall"].get_used_cells().size() > 0, "pond and tall grass")
+	check(t.layers["pond"].get_used_cells().size() > 100, "two ponds painted")
+	check(t.layers.has("road") and t.layers["road"].get_used_cells().size() > 150, "packed-earth roads painted")
 	var trees := t.placed.filter(func(p): return String(p.kind).begins_with("tree_"))
 	var kinds := {}
 	for p in trees:
@@ -181,15 +182,24 @@ func _test_farm_terrain() -> void:
 		"oak, maple, birch and pine all placed")
 	check(trees.all(func(p): return p.sprite.get_child_count() > 0), "every tree has a trunk collider")
 	check(t.shadows.get_child_count() == trees.size(), "every tree casts a multiply shadow")
-	# The crop field stays where the gameplay expects it: dirt (no meadow) under the 12x8 plot.
-	var grid := farm.get_node("FarmGrid") as FarmGrid
-	var origin := Vector2i(grid.position / 16.0)
+	# Open farm: the field is dirt. Every tillable cell in the baked layout is bare dirt (no
+	# meadow, road or pond on it), most of the map's interior is tillable, and a few
+	# decorative grass patches remain.
+	var till: Array = t.data.layout.tillable
 	var bad := 0
-	for y in 8:
-		for x in 12:
-			if t.layers["meadow"].get_cell_source_id(origin + Vector2i(x, y)) != -1:
-				bad += 1
-	check_eq(bad, 0, "crop field is bare dirt under the plots")
+	var n := 0
+	for y in till.size():
+		for x in String(till[y]).length():
+			if String(till[y])[x] == "1":
+				n += 1
+				var c := Vector2i(x, y)
+				for lay in ["meadow", "blend", "road", "pond", "forest"]:
+					if t.layers[lay].get_cell_source_id(c) != -1:
+						bad += 1
+	check_eq(bad, 0, "every tillable cell is bare dirt")
+	check(n > 2500, "big open dirt field (%d tillable cells)" % n)
+	check_eq(int(t.data.layout.tillable_count), n, "layout tillable_count matches the mask")
+	check(not t.data.layout.has("zones"), "no zones in the open farm layout")
 	var sp: Sprite2D = trees[0].sprite
 	t.show_season(GameClock.Season.WINTER)
 	check(sp.texture.resource_path.ends_with("woodland_trees_winter.png"), "season swap: trees")
