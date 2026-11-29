@@ -14,8 +14,9 @@ extends Node
 ## the random scenery of the farm (BakedBiomeMap.to_dict(): seed + placed trees/props),
 ## found through the group "farm_scatter".
 ##
-## The game autosaves at the start of each day (after the farm has grown and
-## the player has woken in bed), to the current slot.
+## The game saves only at the start of each day (after sleeping, once the farm
+## has grown and the player has woken in bed), to the current slot: Stardew's
+## rule (Tim ruling). There is no manual save outside debug keys.
 ##
 ## Save slots: SLOT_COUNT local files user://save_slot_<n>.json. The title
 ## screen (scenes/main/title.tscn) picks a slot and calls start_new_game() or
@@ -174,8 +175,8 @@ func continue_game(slot: int) -> void:
 	get_tree().change_scene_to_file(MAIN_SCENE)
 
 
-## Pause menu: save, then back to the title screen.
-func quit_to_title(save_first: bool = true) -> void:
+## Pause menu: back to the title screen (keeps this morning's save).
+func quit_to_title(save_first: bool = false) -> void:
 	if save_first:
 		save_game()
 	pending_action = &""

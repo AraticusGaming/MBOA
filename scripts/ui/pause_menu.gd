@@ -1,8 +1,10 @@
 class_name PauseMenu
 extends CanvasLayer
-## Esc (the "cancel" action) during play: Resume, Save, Save & Quit to Title,
-## Quit Game. Time stops while it is open. Only opens when no other window
-## (shop, care, nursery, day report) has paused the clock.
+## Esc (the "cancel" action) during play: Resume, Quit to Title, Quit Game.
+## Time stops while it is open. Only opens when no other window (shop, care,
+## nursery, day report) has paused the clock.
+## Tim ruling (Stardew rule): the game saves only when a new day starts after
+## sleeping, so there is no manual save; quitting keeps this morning's save.
 
 var clock: GameClock
 var save_manager: Node
@@ -37,10 +39,9 @@ func open() -> void:
 	vb.add_child(head)
 	var resume := UIStyle.button("Resume", close)
 	vb.add_child(resume)
-	vb.add_child(UIStyle.button("Save", _on_save))
-	vb.add_child(UIStyle.button("Save & Quit to Title", _on_quit_title))
+	vb.add_child(UIStyle.button("Quit to Title", _on_quit_title))
 	vb.add_child(UIStyle.button("Quit Game", _on_quit_game))
-	_status = UIStyle.label("", 9, UIStyle.GREEN)
+	_status = UIStyle.label("The game saves each morning after you sleep.\nQuitting now loses today's progress.", 8)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_status)
 	resume.grab_focus.call_deferred()
@@ -55,21 +56,13 @@ func close() -> void:
 		clock.resume(&"pause_menu")
 
 
-func _on_save() -> void:
-	var ok: bool = save_manager != null and save_manager.save_game()
-	_status.text = "Saved to slot %d." % (save_manager.current_slot + 1) if ok else "Save failed."
-	_status.add_theme_color_override(&"font_color", UIStyle.GREEN if ok else UIStyle.RED)
-
-
 func _on_quit_title() -> void:
 	close()
 	if save_manager:
-		save_manager.quit_to_title(true)
+		save_manager.quit_to_title(false)
 
 
 func _on_quit_game() -> void:
-	if save_manager:
-		save_manager.save_game()
 	get_tree().quit()
 
 
