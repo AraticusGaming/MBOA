@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world_area.gd" id="1_area"]
+[ext_resource type="Resource" path="res://resources/biomes/village.tres" id="2_layout"]
+
+[node name="Village" type="Node2D"]
+script = ExtResource("1_area")
+area_name = "Village"
+biome_layout = ExtResource("2_layout")
+objects_path = "res://assets/maps/village_objects.json"

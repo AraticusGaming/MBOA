@@ -311,6 +311,8 @@ func scatter_spec() -> Dictionary:
 				continue
 			if not (n as Node2D).visible:
 				continue  # hidden (the Woodland pen is off this farm for now)
+			if n is AreaPortal:
+				continue  # a walk-in road exit, no footprint (the layout's exit already keeps it clear)
 			if n is FarmGrid and not field.is_empty():
 				continue  # the field set already covers the farm-wide grid
 			_collect_node(n as Node2D, spec, keep, protect, solid, goals, roads)

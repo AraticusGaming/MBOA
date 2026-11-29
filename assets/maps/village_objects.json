@@ -1,0 +1,270 @@
+{
+ "size": [
+  48,
+  32
+ ],
+ "spawn": [
+  40,
+  280
+ ],
+ "exit": [
+  0,
+  240,
+  14,
+  64
+ ],
+ "objects": [
+  {
+   "kind": "logs",
+   "pos": [
+    464,
+    108
+   ]
+  },
+  {
+   "kind": "house_c",
+   "pos": [
+    384,
+    138
+   ]
+  },
+  {
+   "kind": "crate",
+   "pos": [
+    480,
+    147
+   ]
+  },
+  {
+   "kind": "barrel",
+   "pos": [
+    272,
+    150
+   ]
+  },
+  {
+   "kind": "barrel",
+   "pos": [
+    288,
+    153
+   ]
+  },
+  {
+   "kind": "barrel",
+   "pos": [
+    496,
+    153
+   ]
+  },
+  {
+   "kind": "house_a",
+   "pos": [
+    208,
+    162
+   ]
+  },
+  {
+   "kind": "house_b",
+   "pos": [
+    568,
+    162
+   ]
+  },
+  {
+   "kind": "crate",
+   "pos": [
+    278,
+    169
+   ]
+  },
+  {
+   "kind": "logs",
+   "pos": [
+    144,
+    182
+   ]
+  },
+  {
+   "kind": "lantern",
+   "pos": [
+    296,
+    232
+   ]
+  },
+  {
+   "kind": "lantern",
+   "pos": [
+    488,
+    232
+   ]
+  },
+  {
+   "kind": "signpost",
+   "pos": [
+    112,
+    246
+   ]
+  },
+  {
+   "kind": "well",
+   "pos": [
+    384,
+    282
+   ]
+  },
+  {
+   "kind": "barrel",
+   "pos": [
+    489,
+    323
+   ]
+  },
+  {
+   "kind": "crate",
+   "pos": [
+    505,
+    332
+   ]
+  },
+  {
+   "kind": "lantern",
+   "pos": [
+    296,
+    344
+   ]
+  },
+  {
+   "kind": "lantern",
+   "pos": [
+    488,
+    344
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    128,
+    386
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    148,
+    386
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    168,
+    386
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    188,
+    386
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    248,
+    386
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    268,
+    386
+   ]
+  },
+  {
+   "kind": "crate",
+   "pos": [
+    675,
+    390
+   ]
+  },
+  {
+   "kind": "barrel",
+   "pos": [
+    664,
+    403
+   ]
+  },
+  {
+   "kind": "crate",
+   "pos": [
+    681,
+    409
+   ]
+  },
+  {
+   "kind": "house_a",
+   "pos": [
+    608,
+    416
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    128,
+    454
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    148,
+    454
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    168,
+    454
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    188,
+    454
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    208,
+    454
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    228,
+    454
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    248,
+    454
+   ]
+  },
+  {
+   "kind": "fence",
+   "pos": [
+    268,
+    454
+   ]
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3]
+[gd_scene load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://scripts/farm/farm_grid.gd" id="1_grid"]
 [ext_resource type="Resource" path="res://resources/crops/placeholder_crop.tres" id="2_crop"]
@@ -47,6 +47,7 @@
 [ext_resource type="Script" path="res://scripts/farm/farm_objects.gd" id="52_objects"]
 [ext_resource type="Script" path="res://scripts/farm/building_sprite.gd" id="53_bsprite"]
 [ext_resource type="Script" path="res://scripts/farm/shipping_bin.gd" id="54_bin"]
+[ext_resource type="Script" path="res://scripts/world/area_portal.gd" id="55_portal"]
 [ext_resource type="Script" path="res://scripts/world/farm_camera.gd" id="32_camera"]
 
 [node name="Farm" type="Node2D"]
@@ -160,6 +161,10 @@ gate = Vector2(40, 72)
 position = Vector2(40, 64)
 script = ExtResource("53_bsprite")
 key = "nursery"
+
+[node name="EastRoad" type="Area2D" parent="."]
+position = Vector2(1272, 272)
+script = ExtResource("55_portal")
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
 position = Vector2(992, 260)
