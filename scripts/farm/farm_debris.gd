@@ -10,9 +10,9 @@ extends RefCounted
 const DIRS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 
-## 1 per cell where debris may spawn: tillable dirt minus the home clearing,
-## starter patch, lane, and a clear ring around buildings, the pasture, exits
-## and the portal.
+## 1 per cell where debris may spawn: tillable dirt (right up to the house,
+## as in Stardew Valley) minus the lane and a clear ring around buildings,
+## door paths, the pasture, exits and the portal.
 static func eligible_mask(layout: FarmLayout, cfg: DebrisConfig) -> PackedByteArray:
 	var m := PackedByteArray()
 	m.resize(layout.size.x * layout.size.y)
@@ -20,8 +20,11 @@ static func eligible_mask(layout: FarmLayout, cfg: DebrisConfig) -> PackedByteAr
 		for x in layout.size.x:
 			m[y * layout.size.x + x] = 1 if layout.is_tillable(Vector2i(x, y)) else 0
 	var ring := cfg.building_ring
-	var holes: Array[Rect2i] = [layout.home_clearing, layout.starter_patch, layout.lane,
-		layout.pasture.grow(ring), layout.portal.grow(ring)]
+	var holes: Array[Rect2i] = [layout.lane, layout.pasture.grow(ring), layout.portal.grow(ring)]
+	if cfg.clear_home_clearing:
+		holes.append(layout.home_clearing)
+	if cfg.clear_starter_patch:
+		holes.append(layout.starter_patch)
 	for id in layout.buildings:
 		var b: Dictionary = layout.buildings[id]
 		holes.append((b.rect as Rect2i).grow(ring))
@@ -58,7 +61,7 @@ static func generate(grid: FarmGrid, layout: FarmLayout, cfg: DebrisConfig, seed
 			var c := Vector2i(x, y)
 			if mask[y * layout.size.x + x] == 0:
 				continue
-			var w := _weight(c, dist[y * layout.size.x + x], home, cfg)
+			var w := _weight(c, dist[y * layout.size.x + x], home if cfg.clear_home_clearing else Rect2i(), cfg)
 			var r := rng.randf()
 			var tree_p := cfg.tree_density * w
 			if r < tree_p and not species.is_empty():

@@ -39,6 +39,9 @@ func _run_tests() -> void:
 	check(hud.get_node("%TimeLabel").text == clock.get_time_string(), "HUD shows clock time")
 	# Drive a tool use through the player on its faced cell (in the debris-free starter patch).
 	var sp: Vector2i = grid.layout.starter_patch.position if grid.layout else Vector2i(3, 0)
+	for dy in 2:
+		for dx in 2:
+			grid.clear_objects(sp + Vector2i(dx, dy))  # debris grows here too (Stardew-style)
 	player.global_position = grid.cell_to_world_center(sp) + Vector2(0, 7)
 	player.facing = Vector2i.DOWN
 	await physics_frame

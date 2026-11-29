@@ -18,7 +18,9 @@ func _initialize() -> void:
 	var player := farm.get_node("Player") as Player
 	var cam := farm.get_node("Camera") as Camera2D
 	# 1. Around the house.
+	cam.zoom = Vector2(0.75, 0.75)
 	await _shot(player.global_position, out + "_house.png")
+	cam.zoom = Vector2.ONE
 	# 2. The field near a tree, player beside it.
 	var tree_cell := Vector2i(-1, -1)
 	var best := 1e9

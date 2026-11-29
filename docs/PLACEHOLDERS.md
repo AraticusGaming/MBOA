@@ -23,7 +23,7 @@ Rulings from Ledan (Stardew-style), awaiting the user's confirmation, are marked
 
 ## Farm clearing and trees
 
-- **Open farm debris (FARM_REBUILD):** every number in `resources/farm/debris_config.tres` and the eight `resources/obstacles/{weed,tall_grass,small_rock,large_rock,stump,log,bush,shrub}.tres` is a starting value. Field trees start at 3% of eligible dirt (the plan said 1.5%; Tim wanted trees spread over the field).
+- **Open farm debris (FARM_REBUILD):** every number in `resources/farm/debris_config.tres` and the eight `resources/obstacles/{weed,tall_grass,small_rock,large_rock,stump,log,bush,shrub}.tres` is a starting value. Field trees start at 3% of eligible dirt (the plan said 1.5%; Tim wanted trees spread over the field). Tim ruling (Stardew setup): debris and trees grow right up to the house; the plan's home clearing and starter patch are no longer kept clear (`clear_home_clearing` / `clear_starter_patch` in the config), only a 1-tile ring round buildings, the door paths, roads and the lane.
 - **Chop feedback is code-only:** no drawn chop or fall frames. Hits shake and flash the sprite; a felled tree's grown frame tips over away from the player and fades, leaving the stump (`FarmObjects`).
 - **Save reset:** saves from before the open farm (v1) keep the clock, coins, inventory and monsters, but the old 12x8 farm is dropped and a new open farm is generated.
 - **Bed:** the house has no interior yet, so the (hidden) bed sits on the cabin's door; sleeping = using the door.

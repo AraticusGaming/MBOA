@@ -98,9 +98,21 @@ func _test_generation() -> void:
 	var bad := 0
 	for c in a.get_object_cells():
 		filled += 1
-		if not L.is_tillable(c) or L.home_clearing.has_point(c) or L.starter_patch.has_point(c) or L.lane.has_point(c):
+		if not L.is_tillable(c) or L.lane.has_point(c):
 			bad += 1
-	check_eq(bad, 0, "debris only on dirt, never in the home clearing, starter patch or lane")
+	check_eq(bad, 0, "debris only on dirt, never on the lane")
+	var near_house := 0
+	for c in a.get_object_cells():
+		if L.home_clearing.has_point(c):
+			near_house += 1
+	check(near_house > 20, "Stardew-style: debris grows near the house too (%d)" % near_house)
+	var ring_bad := 0
+	for id in L.buildings:
+		var r: Rect2i = L.buildings[id].rect.grow(1)
+		for c in a.get_object_cells():
+			if r.has_point(c):
+				ring_bad += 1
+	check_eq(ring_bad, 0, "a 1-tile ring around every building stays clear")
 	check(filled > eligible * 0.2 and filled < eligible * 0.45, "about a third of the field starts covered (%d / %d)" % [filled, eligible])
 	check(FarmDebris.unreachable_goals(a, L).is_empty(), "every door, exit, the lane and pond shores are reachable")
 	# A wall of rocks across the map gets a gap cut through it.
@@ -117,6 +129,7 @@ func _test_generation() -> void:
 func _test_trees() -> void:
 	var g := _make_grid()
 	var cell := g.layout.starter_patch.position + Vector2i(2, 2)
+	g.clear_objects(cell)
 	check(g.place_tree(cell, &"oak", TreeData.Stage.GROWN), "a grown oak stands in the field")
 	check(g.blocks_walking(cell), "a grown tree blocks walking")
 	var wood := [0]
@@ -150,6 +163,7 @@ func _test_clearing() -> void:
 	for i in cases.size():
 		var cs: Array = cases[i]
 		var cell := base + Vector2i(i, 0)
+		g.clear_objects(cell)
 		check(g.place_obstacle(cell, StringName(cs[0])), "%s placed" % cs[0])
 		check_eq(g.blocks_walking(cell), cs[4], "%s blocks walking = %s" % [cs[0], cs[4]])
 		var wrong := PICKAXE if cs[1] != PICKAXE else SICKLE
@@ -180,6 +194,7 @@ func _test_save() -> void:
 	var a := _make_grid()
 	a.generate_debris(99)
 	var cell := a.layout.starter_patch.position
+	a.clear_objects(cell)
 	a.till(cell)
 	var d := a.to_dict()
 	check(d.has("cells") and not d.has("plots"), "the farm saves sparsely")

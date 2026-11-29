@@ -17,13 +17,18 @@ extends Resource
 ## Field trees keep this many cells (Chebyshev) away from other field trees.
 @export_range(0, 6) var tree_spacing: int = 2
 ## Clear ring (tiles) around buildings, the pasture, exits and the portal.
-@export_range(0, 6) var building_ring: int = 2
+## Stardew-style: 1, so debris grows right up to the house.
+@export_range(0, 6) var building_ring: int = 1
+## Keep the plan's home clearing / starter patch free of debris. Off (Tim):
+## like Stardew Valley, trees, bushes and grass grow near the house too.
+@export var clear_home_clearing: bool = false
+@export var clear_starter_patch: bool = false
 ## Density multiplier at the forest edge vs. deep in the field (lerped by
 ## distance to the forest, over `edge_falloff` tiles).
-@export var edge_multiplier: float = 1.6
-@export var field_multiplier: float = 0.6
+@export var edge_multiplier: float = 1.3
+@export var field_multiplier: float = 0.8
 @export var edge_falloff: float = 12.0
-## Within this many tiles of the home clearing, density fades toward zero.
+## With clear_home_clearing on: within this many tiles of it, density fades.
 @export var home_fade: float = 8.0
 
 @export_group("Regrowth")
